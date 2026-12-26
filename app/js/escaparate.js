@@ -1,0 +1,141 @@
+/* Escaparate: cuando nadie usa la pantalla, reproduce partidas históricas.
+   Al tocar la pantalla se vuelve al inicio. */
+(function () {
+  const { el, esc } = UI;
+  let X = null;
+
+  App.pantallas.escaparate = {
+    montar(raiz) {
+      const aj = Store.ajustes();
+      const config = Object.assign({}, CONFIG_INICIAL, aj.ultimaConfig, { animacion: "divertido", sonido: false, velocidad: 0.8 });
+      const zonaTablero = el("div", { class: "esc-tablero" });
+      const info = el("div", { class: "esc-info" });
+      const cont = el("div", { class: "escaparate", role: "button", "aria-label": "Toca para empezar" },
+        zonaTablero, info,
+        el("div", { class: "esc-llamada" }, "👆 Toca la pantalla para jugar"));
+      raiz.append(cont);
+      X = { tablero: new Tablero(zonaTablero, { config }), info, tiempo: UI.temporizadores(), vivo: true, orden: barajar(HISTORICAS.map((_, i) => i)), n: 0 };
+      // Se sale con un toque (no al desplazarse para leer, que en el móvil no dispara «click») o con el botón
+      X.salir = ev => { ev.preventDefault(); ev.stopPropagation(); App.ir("inicio"); };
+      cont.append(el("button", { class: "esc-cerrar", onclick: X.salir }, "✕ Volver al menú"));
+      setTimeout(() => X && cont.addEventListener("click", X.salir), 400);
+      siguientePartida();
+    },
+    desmontar() {
+      if (!X) return;
+      X.vivo = false;
+      X.tiempo.terminar();
+      X.tablero.destruir();
+      X = null;
+    },
+    alInactividad() {}   // ya es la pantalla de reposo
+  };
+
+  /* ---------- Lista de partidas históricas: elegir una o verlas al azar ---------- */
+  // Registro de partida para el visor (no se guarda): el ganador de una partida sin mate es quien hizo la última jugada
+  function registroHistorico(h) {
+    const g = new Reglas.Chess();
+    const { inicio, jugadas } = Reglas.leerPGN(g, h.jugadas), final = (h.jugadas.match(/(1-0|0-1|1\/2-1\/2)\s*$/) || [])[1];
+    const ultimo = jugadas.length % 2 ? "w" : "b";
+    return { id: "historica-" + h.titulo, tipo: "partida", estado: "terminada", historica: h, importada: true, oficial: false,
+      blancas: { id: null, nombre: h.blancas }, negras: { id: null, nombre: h.negras || "" }, jugadas,
+      comentarioInicial: inicio.comentario, flechasIniciales: inicio.flechas, marcasIniciales: inicio.marcas,
+      resultado: final || (ultimo === "w" ? "1-0" : "0-1"), causa: g.isCheckmate() ? "mate" : final === "1/2-1/2" ? "acuerdo" : "rendicion", config: CONFIG_INICIAL };
+  }
+
+  const FILTROS = [["todas", "Todas", () => true], ["antiguas", "Hasta 1949", h => h.anio && h.anio < 1950], ["s20", "1950-1999", h => h.anio >= 1950 && h.anio < 2000],
+    ["s21", "2000-2015", h => h.anio >= 2000 && h.anio < 2016], ["recientes", "Desde 2016", h => h.anio >= 2016], ["mundial", "🏆 Campeonatos del mundo", h => /^Mundial/.test(h.titulo) || /Campeonato del Mundo/.test(h.texto)]];
+  let filtro = "todas", busqueda = "";
+  const sinAcentos = t => (t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+  App.pantallas.historicas = {
+    montar(raiz) {
+      const { cuerpo } = App.pantalla(raiz, "Partidas históricas", { volver: "aprender" });
+      const lista = el("div", { class: "lista-historicas" });
+      const contador = el("span", { class: "nota contador-historicas" });
+      const chips = el("div", { class: "chips filtros-historicas" });
+      const buscador = el("input", { type: "search", class: "buscar-historicas", placeholder: "Buscar por jugador, lugar o año…", value: busqueda, "aria-label": "Buscar partidas" });
+      buscador.addEventListener("input", () => { busqueda = buscador.value; pintar(); });
+      let elegidas = [];
+      const ver = h => App.ir("visor", { registro: registroHistorico(h), volver: "historicas" });   // en el visor, jugada a jugada
+      function pintar() {
+        chips.replaceChildren(...FILTROS.map(([id, n]) => el("button", { class: "chip", "aria-pressed": String(filtro === id), onclick: () => { filtro = id; pintar(); } }, n)));
+        const f = FILTROS.find(x => x[0] === filtro)[2], q = sinAcentos(busqueda).trim();
+        // por orden cronológico (la partida de ejemplo, sin año, al final)
+        elegidas = HISTORICAS.map((h, i) => [h, i]).filter(([h]) => f(h) && (!q || sinAcentos([h.titulo, h.blancas, h.negras, h.lugar, h.anio].join(" ")).includes(q)))
+          .sort((a, b) => (a[0].anio || 9999) - (b[0].anio || 9999));
+        contador.textContent = `${elegidas.length} ${elegidas.length === 1 ? "partida" : "partidas"}`;
+        lista.replaceChildren(...elegidas.map(([h]) => {
+          const mov = Reglas.soloJugadas(h.jugadas).length;
+          return el("div", { class: "historica" },
+            el("div", { class: "datos" },
+              el("b", {}, h.titulo),
+              el("span", { class: "quien" }, [h.blancas, h.negras].filter(Boolean).join(" – ") + ([h.lugar, h.anio].filter(Boolean).length ? " · " + [h.lugar, h.anio].filter(Boolean).join(", ") : "")),
+              el("span", { class: "nota" }, `${/[{;]/.test(h.jugadas) ? "💬 Comentada · " : ""}${Math.ceil(mov / 2)} jugadas · ${h.texto}`)),
+            el("div", { class: "botones" },
+              el("button", { class: "btn prim", onclick: () => ver(h) }, "▶ Ver")));
+        }));
+        if (!elegidas.length) lista.append(el("div", { class: "vacio" }, "No hay partidas con ese filtro."));
+      }
+      cuerpo.append(
+        el("div", { class: "fila cabecera-historicas" },
+          el("p", { class: "nota" }, `${HISTORICAS.length} partidas famosas de la historia del ajedrez. Elige una para verla o déjate sorprender.`),
+          el("button", { class: "btn prim", onclick: () => { const l = elegidas.length ? elegidas : HISTORICAS.map(h => [h]); ver(l[Math.floor(Math.random() * l.length)][0]); } }, "🎲 Al azar")),
+        el("div", { class: "fila barra-filtros-historicas" }, chips, buscador, contador),
+        lista);
+      pintar();
+    }
+  };
+
+  const barajar = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const esperar = ms => (X ? X.tiempo.esperar(ms) : new Promise(() => {}));
+
+  function pintarInfo(h) {
+    X.info.innerHTML = `
+      <span class="esc-etiqueta">${h.anio ? "Partida histórica" : "Aprende"}</span>
+      <h1 class="esc-titulo">${esc(h.titulo)}</h1>
+      <div class="esc-jugadores">${h.negras ? `♔ ${esc(h.blancas)} &nbsp;·&nbsp; ♚ ${esc(h.negras)}` : ""}${h.lugar ? ` &nbsp;—&nbsp; ${esc(h.lugar)}, ${h.anio}` : ""}</div>
+      <p class="esc-texto">${esc(h.texto)}</p>
+      <div class="esc-jugada"><span class="num"></span><span class="san">&nbsp;</span></div>
+      <div class="esc-progreso"><div></div></div>`;
+  }
+
+  async function siguientePartida() {
+    try { await reproducirPartida(); }
+    catch (e) {
+      window.anotarError && anotarError("Escaparate: " + (e && (e.stack || e.message) || e));
+      if (!X) return;
+      X.fallos = (X.fallos || 0) + 1;
+      X.info.innerHTML = `<div class="esc-error">No se ha podido reproducir la partida.<br><small>${esc(e && e.message || String(e))}</small></div>`;
+      if (X.fallos >= 3) return;
+      await esperar(4000);
+      siguientePartida();
+    }
+  }
+  async function reproducirPartida() {
+    if (!X || !X.vivo) return;
+    const h = HISTORICAS[X.orden[X.n++ % X.orden.length]];
+    pintarInfo(h);
+    const juego = new Reglas.Chess();
+    await X.tablero.ponerPosicion(juego.fen(), { animar: false, sonido: false });
+    X.tablero.marcarUltima(null, null);
+    X.tablero.marcarJaque(null);
+    await esperar(2200);
+    const jugadas = Reglas.soloJugadas(h.jugadas);
+    for (let i = 0; i < jugadas.length; i++) {
+      if (!X || !X.vivo) return;
+      const num = juego.moveNumber(), color = juego.turn();
+      const m = juego.move(jugadas[i]);
+      X.info.querySelector(".num").textContent = color === "w" ? `${num}.` : `${num}…`;
+      X.info.querySelector(".san").textContent = Reglas.sanES(m.san);
+      X.info.querySelector(".esc-progreso div").style.width = ((i + 1) / jugadas.length) * 100 + "%";
+      X.tablero.marcarUltima(m.from, m.to);
+      X.tablero.marcarJaque(Reglas.reyEnJaque(juego));
+      await X.tablero.ponerPosicion(juego.fen(), { pista: { de: m.from, a: m.to }, sonido: false });
+      if (juego.isCheckmate()) { await X.tablero.efectoMate(Reglas.casillaRey(juego, juego.turn())); break; }
+      await esperar(m.captured || juego.inCheck() ? 2100 : 1500);
+    }
+    await esperar(7000);
+    siguientePartida();
+  }
+})();

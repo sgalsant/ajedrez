@@ -1,0 +1,174 @@
+/* Visor de partidas y explicaciones guardadas. */
+(function () {
+  const { el, esc } = UI;
+  let V = null;
+
+  /* Convierte una explicación legal (solo jugadas con reglas) en una partida para exportar en PGN. */
+  function explicacionComoPartida(ex) {
+    const pasos = ex.pasos;
+    if (!pasos.slice(1).every(p => p.tipo === "jugada" && p.legal)) return null;
+    return {
+      fenInicial: pasos[0].fen,
+      blancas: { nombre: "?" }, negras: { nombre: "?" },
+      torneoNombre: ex.titulo, inicio: ex.fecha, resultado: "*", config: ex.config,
+      jugadas: pasos.slice(1).map(p => ({ de: p.pista.de, a: p.pista.a, promocion: p.pista.promocion || null }))
+    };
+  }
+
+  const nombreArchivo = s => (s || "partida").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\w-]+/g, "_").slice(0, 60);
+
+  App.pantallas.visor = {
+    async montar(raiz, params) {
+      const col = params.tipo === "explicacion" ? "explicaciones" : "partidas";
+      const rec = params.registro || Store.obtener(col, params.id);
+      if (!rec) { UI.aviso("No se encuentra"); App.ir("guardadas"); return; }
+      const esExp = rec.tipo === "explicacion";
+      const linea = esExp ? Arbol.linea(Arbol.desde(rec.pasos)) : null;   // una explicación puede tener alternativas
+      const pasos = esExp ? linea.map(n => n.paso) : Reglas.pasosDePartida(rec);
+      const guardada = Object.assign({}, CONFIG_INICIAL, rec.config || {});
+      V = { rec, esExp, col, pasos, linea, i: 0, auto: null, propia: false, guardada, profesor: false };
+
+      const titulo = esExp ? `Explicación: ${rec.titulo}` : `${App.nombre(rec, "blancas")} contra ${App.nombre(rec, "negras")}`;
+      const bAspecto = el("button", { class: "btn peq", onclick: alternarAspecto }, "🎨 Ver con mi aspecto");
+      V.bAspecto = bAspecto;
+      const { pantalla, cuerpo } = App.pantalla(raiz, titulo, { volver: params.volver || "guardadas", acciones: [
+        V.bEval = el("button", { class: "btn peq", "aria-pressed": "true", title: "Mostrar u ocultar la barra de evaluación", onclick: alternarEval }, "📊 Evaluación"),
+        el("button", { class: "btn peq", onclick: () => V.tablero.girar() }, "🔄 Girar"),
+        rec.config ? bAspecto : null
+      ] });
+      cuerpo.remove();
+      const zona = el("div", { class: "zona-tablero" });
+      const lateral = el("div", { class: "lateral" });
+      pantalla.append(el("div", { class: "juego visor" }, zona, lateral));
+      V.tablero = new Tablero(zona, { config: guardada, rotulos: esExp, orientacion: esExp && rec.orientacion === "b" ? "b" : "w" });
+      V.zona = zona;
+      V.eval = new BarraEvaluacion(zona, V.tablero);   // en el repaso, activada de entrada
+
+      // Información
+      const info = el("div", { class: "info-partida" });
+      if (rec.historica) {
+        const h = rec.historica;
+        info.innerHTML = `<b>${esc(h.titulo)}</b>
+          <div class="nota">♔ ${esc(h.blancas)}${h.negras ? ` · ♚ ${esc(h.negras)}` : ""}${h.lugar ? ` · ${esc(h.lugar)}, ${h.anio}` : ""}</div>
+          <div class="nota">${esc(h.texto)}</div>`;
+      } else if (esExp) {
+        info.innerHTML = `<b>${esc(rec.titulo)}</b><div class="nota">${UI.fecha(rec.fecha)} · ${Arbol.resumen(rec.pasos)}</div>`;
+      } else {
+        info.innerHTML = `<b>♔ ${esc(App.nombre(rec, "blancas"))} &nbsp;${Reglas.resultadoCorto(rec.resultado)}&nbsp; ♚ ${esc(App.nombre(rec, "negras"))}</b>
+          <div class="nota">Inicio: ${UI.fecha(rec.inicio)}${rec.fin ? ` · fin: ${UI.fecha(rec.fin)} · duración: ${UI.duracion(rec.inicio, rec.fin)}` : ""}</div>
+          <div class="nota">${Reglas.es960(rec) ? "Ajedrez 960 · " : ""}${rec.ritmo ? rec.ritmo.min + "+" + rec.ritmo.inc : "sin reloj"}${rec.causa ? " · " + esc(Reglas.CAUSAS[rec.causa] || rec.causa) : ""}
+          ${rec.torneoNombre ? " · " + esc(rec.torneoNombre) + (rec.ronda ? ", ronda " + rec.ronda : "") : ""}</div>
+          ${(rec.deshechas || []).length ? `<div class="nota">Jugadas deshechas con permiso: ${rec.deshechas.length}</div>` : ""}`;
+      }
+      // Navegación
+      const nav = el("div", { class: "navegacion" },
+        el("button", { class: "btn", title: "Principio", onclick: () => ir(0) }, "⏮"),
+        el("button", { class: "btn", title: "Atrás", onclick: () => ir(V.i - 1) }, "◀"),
+        V.bAuto = el("button", { class: "btn", title: "Reproducir", onclick: alternarAuto }, "⏵ Auto"),
+        el("button", { class: "btn", title: "Adelante", onclick: () => ir(V.i + 1) }, "▶"),
+        el("button", { class: "btn", title: "Final", onclick: () => ir(V.pasos.length - 1) }, "⏭"));
+      V.opciones = el("div", { class: "chips continuaciones", hidden: true });
+      V.lista = el("div", { class: "jugadas" });
+      V.comentario = el("div", { class: "comentario-paso" });
+      const acciones = el("div", { class: "fila" },
+        el("button", { class: "btn peq", onclick: explicarDesdeAqui }, "✎ Explicar desde aquí"),
+        el("button", { class: "btn peq", onclick: exportar }, "⬇ Exportar"));
+      lateral.append(...[info, nav, V.opciones, V.lista, pasos.some(p => p.comentario) ? V.comentario : null, acciones].filter(Boolean));
+
+      await V.tablero.ponerPosicion(pasos[0].fen, { animar: false });
+      ir(params.paso != null ? params.paso : 0, false);
+      V.teclas = e => {
+        if (document.querySelector(".modal-fondo")) return;
+        if (e.key === "ArrowLeft") ir(V.i - 1);
+        if (e.key === "ArrowRight") ir(V.i + 1);
+      };
+      document.addEventListener("keydown", V.teclas);
+    },
+    desmontar() {
+      if (!V) return;
+      clearTimeout(V.auto);
+      document.removeEventListener("keydown", V.teclas);
+      if (V.eval) V.eval.destruir();
+      V.tablero.destruir();
+      V = null;
+    }
+  };
+
+  async function ir(j, animar = true) {
+    if (!V) return;
+    j = Math.max(0, Math.min(V.pasos.length - 1, j));
+    const de = V.i;
+    const p = V.pasos[j];
+    let pista = null;
+    if (j === de + 1 && p.pista) pista = p.pista;
+    else if (j === de - 1 && V.pasos[de].pista) pista = { de: V.pasos[de].pista.a, a: V.pasos[de].pista.de };
+    V.i = j;
+    V.tablero.marcarUltima(p.pista ? p.pista.de : null, p.pista ? p.pista.a : null);
+    V.tablero.marcarJaque(p.jaque || null);
+    V.tablero.setFlechas(p.flechas || [], p.marcas || []);
+    pintarLista();
+    V.comentario.textContent = p.comentario || "";
+    evaluar();
+    const prom = V.tablero.ponerPosicion(p.fen, { animar: animar && j !== de, pista });
+    if (p.mate && j === de + 1) { await prom; if (V && V.i === j) V.tablero.efectoMate(p.mate, { ocultarTras: 2500 }); }
+    if (V && V.i === V.pasos.length - 1 && V.auto) alternarAuto();
+  }
+
+  /* Va a un paso de una explicación, que puede estar en otra alternativa */
+  function irNodo(n) {
+    const antes = V.linea[V.i];
+    V.linea = Arbol.linea(n);
+    V.pasos = V.linea.map(x => x.paso);
+    if (V.linea[V.i] !== antes) V.i = -9;   // se viene de otra rama: no hay jugada que animar
+    ir(V.linea.indexOf(n));
+  }
+
+  function evaluar() {
+    if (V.eval) V.eval.poner(V.pasos[V.i].fen, { de960: Reglas.es960(V.rec), resultado: !V.esExp && V.i && V.i === V.pasos.length - 1 ? V.rec.resultado : null });
+  }
+  function alternarEval() {
+    if (V.eval) { V.eval.destruir(); V.eval = null; } else { V.eval = new BarraEvaluacion(V.zona, V.tablero); evaluar(); }
+    V.bEval.setAttribute("aria-pressed", String(!!V.eval));
+  }
+
+  function pintarLista() {
+    if (!V.esExp) { Comp.listaJugadas(V.lista, V.pasos, V.i, i => ir(i)); return; }
+    Arbol.pintar(V.lista, V.linea[0], V.linea[V.i], irNodo);
+    Arbol.pintarOpciones(V.opciones, V.linea[V.i], irNodo);
+  }
+
+  function alternarAuto() {
+    if (V.auto) { clearTimeout(V.auto); V.auto = null; V.bAuto.textContent = "⏵ Auto"; V.bAuto.classList.remove("activo"); return; }
+    if (V.i >= V.pasos.length - 1) ir(0, false);
+    V.bAuto.textContent = "⏸ Parar"; V.bAuto.classList.add("activo");
+    // Con comentario, se espera lo necesario para leerlo
+    const programar = () => { V.auto = setTimeout(() => { if (!V || !V.auto) return; ir(V.i + 1); if (V.auto) programar(); }, 1600 / (V.tablero.config.velocidad || 1) + (V.pasos[V.i].comentario || "").length * 55); };
+    programar();
+  }
+
+  function alternarAspecto() {
+    V.propia = !V.propia;
+    V.tablero.setConfig(V.propia ? Store.ajustes().ultimaConfig : V.guardada);
+    V.bAspecto.textContent = V.propia ? "🎨 Ver con el aspecto guardado" : "🎨 Ver con mi aspecto";
+  }
+
+  function explicarDesdeAqui() {
+    const p = V.pasos[V.i];
+    const nombre = V.esExp ? V.rec.titulo : `${App.nombre(V.rec, "blancas")} – ${App.nombre(V.rec, "negras")}`;
+    App.ir("explicacion", { fen: p.fen, config: V.tablero.config, orientacion: V.tablero.op.orientacion, titulo: `${nombre} (${V.i === 0 ? "inicio" : p.etiqueta})` });
+  }
+
+  async function exportar() {
+    const base = nombreArchivo(V.esExp ? V.rec.titulo : `${App.nombre(V.rec, "blancas")}_${App.nombre(V.rec, "negras")}_${(V.rec.inicio || "").slice(0, 10)}`);
+    if (!V.esExp) { UI.descargar(base + ".pgn", Reglas.pgnDePartida(V.rec), "application/x-chess-pgn"); return; }
+    const comoPartida = explicacionComoPartida(V.rec);
+    const r = await UI.modal({ titulo: "Exportar explicación", contenido: comoPartida
+      ? "<p>Puedes exportarla en el formato de la aplicación (se puede volver a abrir aquí) o en PGN para programas de ajedrez.</p>" + (Arbol.bifurcaciones(V.linea[0]) ? "<p>El PGN solo lleva la línea principal; las alternativas van en el formato de la aplicación.</p>" : "")
+      : "<p>Esta explicación tiene movimientos libres o piezas añadidas, así que solo se puede exportar en el formato de la aplicación.</p>",
+      botones: [{ texto: "Cancelar", valor: null }, comoPartida ? { texto: "PGN", valor: "pgn" } : null, { texto: "Formato de la aplicación", valor: "json", clase: "prim" }].filter(Boolean) });
+    if (r === "pgn") UI.descargar(base + ".pgn", Reglas.pgnDePartida(comoPartida), "application/x-chess-pgn");
+    if (r === "json") UI.descargar(base + ".ajedrez.json", JSON.stringify({ app: "ajedrez-ies", tipo: "explicacion", explicacion: V.rec }, null, 1));
+  }
+
+  window.Visor = { explicacionComoPartida };
+})();

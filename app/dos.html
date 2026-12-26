@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="theme-color" content="#1d4f8c">
+<title>Dos tableros · Ajedrez · IES Ana Luisa Benítez</title>
+<link rel="icon" href="img/icono.svg" type="image/svg+xml">
+<style>
+  :root { --u: calc(100vh / 1080); --franja: calc(64 * var(--u)); }
+  @supports (height: 100dvh) { :root { --u: calc(100dvh / 1080); } }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #08111e; font-family: system-ui, "Segoe UI", Roboto, Arial, sans-serif; }
+  #franja { height: var(--franja); display: flex; align-items: center; gap: calc(18 * var(--u)); padding: 0 calc(20 * var(--u)) 0 0; color: #fff;
+    background: linear-gradient(90deg, #102641, #0b1a2e); border-bottom: 1px solid rgba(255, 255, 255, .12); }
+  #marca { height: 100%; display: flex; align-items: center; gap: calc(14 * var(--u)); padding: 0 calc(30 * var(--u)) 0 calc(20 * var(--u));
+    background: linear-gradient(135deg, #1d4f8c, #2f7de1); border-bottom-right-radius: calc(22 * var(--u)); font-weight: 800; font-size: calc(28 * var(--u)); }
+  #centro { max-width: 20em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #marca img[hidden] { display: none; }
+  #marca img { height: calc(48 * var(--u)); border-radius: calc(8 * var(--u)); background: #fff; padding: calc(2 * var(--u)); }
+  #franja .titulo { flex: 1; font-size: calc(24 * var(--u)); color: rgba(255, 255, 255, .7); }
+  #franja button { font: inherit; font-size: calc(22 * var(--u)); min-height: calc(48 * var(--u)); padding: 0 calc(20 * var(--u)); border-radius: calc(14 * var(--u));
+    border: 1px solid rgba(255, 255, 255, .2); background: rgba(255, 255, 255, .1); color: #fff; cursor: pointer; }
+  #mesas { height: calc(100% - var(--franja)); display: grid; grid-template-columns: 1fr 1fr; gap: calc(6 * var(--u)); background: #050b14; }
+  iframe { width: 100%; height: 100%; border: 0; display: block; background: #0e1b2e; }
+</style>
+</head>
+<body>
+  <div id="franja">
+    <div id="marca" role="button" tabindex="0" title="Volver a un tablero y a la portada" style="cursor:pointer"><img src="img/logo.png" alt="" onerror="this.remove()"><span id="centro">IES Ana Luisa Benítez</span></div>
+    <div class="titulo">Dos tableros · cada mitad es una partida independiente</div>
+    <button id="completa" title="Pantalla completa"><svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <button id="uno">▣ Volver a un tablero</button>
+  </div>
+  <div id="mesas">
+    <iframe src="index.html?mesa=1" title="Tablero 1" allow="fullscreen; autoplay"></iframe>
+    <iframe src="index.html?mesa=2" title="Tablero 2" allow="fullscreen; autoplay"></iframe>
+  </div>
+<script>
+  /* El nombre del centro es el de la pantalla vinculada (js/servidor.js) */
+  function pintarCentro() {
+    let c; try { c = JSON.parse(localStorage.getItem("ajedrez-servidor") || "{}").centro; } catch (e) {}
+    document.getElementById("centro").textContent = c || "IES Ana Luisa Benítez";
+    const logo = document.querySelector("#marca img"); if (logo) logo.hidden = !!c && c !== "IES Ana Luisa Benítez";
+  }
+  pintarCentro(); window.addEventListener("storage", pintarCentro);
+  /* Pantalla de dos tableros: dos copias de la aplicación, una en cada mitad. Comparten los datos del navegador. */
+  const d = document.documentElement;
+  const enCompleta = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  const entrar = () => { try { const r = d.requestFullscreen ? d.requestFullscreen({ navigationUI: "hide" }) : d.webkitRequestFullscreen && d.webkitRequestFullscreen(); if (r && r.catch) r.catch(() => {}); } catch (e) {} };
+  let apagada = false;
+  function ajustes() {
+    // Los ajustes están en IndexedDB; aquí basta con saber si la pantalla completa es automática (por defecto, sí)
+    return new Promise(ok => {
+      const pet = indexedDB.open("ajedrez-ies");
+      pet.onsuccess = () => { try { const g = pet.result.transaction("ajustes").objectStore("ajustes").get("general"); g.onsuccess = () => ok(g.result || {}); g.onerror = () => ok({}); } catch (e) { ok({}); } };
+      pet.onerror = () => ok({});
+    });
+  }
+  async function guardarModoUno() {
+    return new Promise(ok => {
+      const pet = indexedDB.open("ajedrez-ies");
+      pet.onsuccess = () => { try { const tx = pet.result.transaction("ajustes", "readwrite"); const st = tx.objectStore("ajustes");
+        const g = st.get("general"); g.onsuccess = () => { const a = g.result || { id: "general" }; a.modoDos = false; a.modificado = new Date().toISOString(); st.put(a); };
+        tx.oncomplete = () => ok(); tx.onerror = () => ok(); } catch (e) { ok(); } };
+      pet.onerror = () => ok();
+    });
+  }
+  // Partidas en marcha (abiertas y sin terminar) en cada mitad
+  function enMarcha() {
+    return [...document.querySelectorAll("iframe")].map((f, i) => {
+      try {
+        const w = f.contentWindow, id = w.App && w.App.partidaAbierta;
+        return id && w.App.pantallas.partida.enMarcha() ? { w, id, lado: i === 0 ? "izquierda" : "derecha" } : null;
+      } catch (e) { return null; }
+    }).filter(Boolean);
+  }
+  /* Volver a un tablero: con dos partidas en marcha no se permite; con una, esa partida sigue en el tablero único. */
+  async function volverAUno() {
+    const m = enMarcha();
+    // Las partidas contra la máquina no se guardan: se avisa de que se pierden
+    const maquina = [...document.querySelectorAll("iframe")].some(f => { try { const e = f.contentWindow.Maquina.estado; return e && !e.fin && e.juego.history().length > 0; } catch (e) { return false; } })
+      ? "La partida contra la máquina que está en marcha se perderá.\n\n" : "";
+    if (m.length === 2) {
+      alert("Hay una partida en marcha en cada tablero: no se puede volver a un solo tablero. Cuando una de las dos termine (o se salga de ella con «← Volver»), la otra podrá seguir en un solo tablero.");
+      return;
+    }
+    if (m.length === 1) {
+      if (!confirm(maquina + `Se pasará a un solo tablero con la partida en marcha del tablero de la ${m[0].lado}, que sigue tal como está. ¿Continuar?`)) return;
+      try {
+        const r = await m[0].w.App.pantallas.partida.guardarAhora();
+        if (r && r.breve) sessionStorage.setItem("ajedrez-seguir-breve", JSON.stringify(r.breve));   // no se guarda: pasa directamente
+      } catch (e) {}
+      sessionStorage.setItem("ajedrez-seguir", m[0].id);
+    } else if (!confirm(maquina + "¿Volver a un solo tablero?")) return;
+    await guardarModoUno();
+    location.href = "index.html";
+  }
+  document.getElementById("uno").onclick = document.getElementById("marca").onclick = volverAUno;
+  document.getElementById("marca").onkeydown = e => { if (e.key === "Enter") volverAUno(); };
+  document.getElementById("completa").onclick = () => { if (enCompleta()) { apagada = true; (document.exitFullscreen || document.webkitExitFullscreen).call(document); } else { apagada = false; entrar(); } };
+  // Las mitades avisan de cada toque: así la pantalla completa se activa con el primer toque, como en un solo tablero
+  window.addEventListener("message", async e => {
+    if (!e.data || !e.data.ajedrez) return;
+    if (e.data.ajedrez === "uno") return volverAUno();
+    if (e.data.ajedrez === "gesto" && !enCompleta() && !apagada && (await ajustes()).pantallaCompleta !== false) entrar();
+  });
+  window.addEventListener("pointerdown", async () => { if (!enCompleta() && !apagada && (await ajustes()).pantallaCompleta !== false) entrar(); });
+</script>
+</body>
+</html>

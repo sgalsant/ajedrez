@@ -11,9 +11,9 @@ for carpeta in ["", "css", "js", "js/vendor", "img", "piezas"]:
             if f.endswith((".html", ".css", ".js", ".svg", ".png", ".webp", ".wasm", ".webmanifest")) and f not in ("sw.js", "muestrario-piezas.html"):
                 ruta = os.path.relpath(os.path.join(dirpath, f), raiz).replace(os.sep, "/")
                 datos = open(os.path.join(raiz, ruta), "rb").read()
-                if ruta not in archivos: h.update(datos)
                 archivos[ruta] = hashlib.sha256(datos).hexdigest()[:16]
 archivos = dict(sorted(archivos.items()))
+h.update(json.dumps(archivos).encode())   # en orden: la versión no puede depender del equipo en el que se genera
 h.update(open(os.path.join(raiz, "_headers"), "rb").read())   # las páginas guardadas llevan sus cabeceras
 h.update(open(os.path.abspath(__file__), "rb").read())   # si cambia la forma de instalar, también es otra versión
 version = h.hexdigest()[:10]

@@ -207,7 +207,7 @@ Refuerza el tutorial con 60 preguntas (5 por lección): elegir una opción, verd
 
 ## Dónde se publica
 
-El mismo código sirve para los dos sitios, desde la carpeta `ajedrez/` del repositorio `sgalsant.github.io` (rama `master`):
+El mismo código sirve para los dos sitios, desde la carpeta `app/` del repositorio `ajedrez`. Se publica al crear una release (ver el README del repositorio):
 
 - **GitHub Pages:** ignora `_headers`; si se activa WebAssembly, Stockfish usa un hilo.
 - **Cloudflare (Workers, archivos estáticos):** proyecto `ajedrez` conectado al repositorio, sin orden de compilación y con `npx wrangler deploy`; `wrangler.jsonc`, en la raíz del repositorio, indica la carpeta. Aplica `_headers` (COOP y COEP); si se activa WebAssembly, Stockfish usa varios hilos.

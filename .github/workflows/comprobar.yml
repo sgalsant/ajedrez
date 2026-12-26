@@ -1,0 +1,14 @@
+name: Comprobar
+# En cada cambio: solo comprueba, no publica nada.
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  comprobar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: ./comprobar.sh

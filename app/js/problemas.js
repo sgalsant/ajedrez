@@ -299,17 +299,23 @@
     botones();
   }
 
+  /* Rey tumbado y mensaje, si el problema acaba en mate */
+  const mateFinal = op => P.juego.isCheckmate() && P.tablero.efectoMate(Reglas.casillaRey(P.juego, P.juego.turn()), op);
+
   async function resuelto() {
+    const p = P.p;
     P.fin = true; P.ocupado = false;
     botones();
     if (P.vioSolucion) {
       ponerEstado("✓ ¡Correcto! Como ya habías visto la solución, no cuenta como resuelto. Pulsa «Siguiente» para otro problema.", "bien");
+      mateFinal({ confeti: false });
       return;
     }
     await anotar(P, { resueltos: 1, ...(P.errores ? {} : { alaPrimera: 1 }) });
+    if (!P || P.p !== p || !P.fin) return;
     ponerEstado(P.errores ? "🎉 ¡Resuelto! Pulsa «Siguiente» para otro problema." : "🎉 ¡Resuelto a la primera! Pulsa «Siguiente» para otro problema.", "resuelto");
-    P.tablero.banner(P.juego.isCheckmate() ? "¡Jaque mate!" : "¡Resuelto!");
-    P.tablero.confeti();
+    if (P.juego.isCheckmate()) mateFinal();
+    else { P.tablero.banner("¡Resuelto!"); P.tablero.confeti(); }
   }
 
   /* Primera pulsación: marca la pieza que hay que mover; segunda: dibuja la jugada. */
@@ -349,6 +355,7 @@
     P.fin = true; P.ocupado = false;
     botones();
     ponerEstado("Ya has visto la solución. Pulsa «Repetir» para hacerlo tú o «Siguiente» para otro problema.", "");
+    mateFinal({ confeti: false });
   }
 
   window.Problemas = { comentariosDe, NIVELES, nivelDe, lista, deNivel, estadisticas, etiquetaTemas, NOMBRE_TEMA, moverUci, uciDe };

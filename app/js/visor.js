@@ -110,7 +110,7 @@
     V.comentario.textContent = p.comentario || "";
     evaluar();
     const prom = V.tablero.ponerPosicion(p.fen, { animar: animar && j !== de, pista });
-    if (p.mate && j === de + 1) { await prom; if (V && V.i === j) V.tablero.efectoMate(p.mate, { ocultarTras: 2500 }); }
+    if (p.mate && j === de + 1) { await prom; if (V && V.i === j) V.tablero.efectoMate(p.mate); }
     if (V && V.i === V.pasos.length - 1 && V.auto) alternarAuto();
   }
 

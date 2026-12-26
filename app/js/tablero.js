@@ -23,6 +23,8 @@
     return mapa;
   }
 
+  const DURA_BANNER = 2000;   // milisegundos que se ve un mensaje sobre el tablero
+
   class Tablero {
     constructor(contenedor, opciones = {}) {
       this.op = Object.assign({
@@ -71,7 +73,10 @@
       this.rotacion = 0;
       contenedor.append(this.marco);
       this.dibujarCasillas();
-      this.raiz.addEventListener("pointerdown", ev => this.alPulsar(ev));
+      this.raiz.addEventListener("pointerdown", ev => {
+        if (this.bannerEl.classList.contains("visible")) return this.quitarBanner();   // el primer toque solo quita el mensaje
+        this.alPulsar(ev);
+      });
       this.raiz.addEventListener("contextmenu", ev => ev.preventDefault());
     }
 
@@ -320,29 +325,39 @@
     }
 
     /* ---------- Efectos de final ---------- */
-    async efectoMate(sqRey, { ocultarTras = 0 } = {}) {
-      const rey = this.elementos[sqRey];
+    /* El rey se queda tumbado; el mensaje se quita solo (ver «banner»). */
+    async efectoMate(sqRey, { confeti = true } = {}) {
+      const rey = this.elementos[sqRey], vez = this.vezEfecto;
+      const vale = () => this.vezEfecto === vez;   // deja de valer si mientras tanto cambia la posición
       Sonido.tocar("mate");
       if (rey && this.modo !== "no") {
         await new Promise(r => setTimeout(r, this.ms(250)));
+        if (!vale()) return;
         const a = rey.animate([{ transform: "rotate(0)" }, { transform: "rotate(-10deg)", offset: 0.3 }, { transform: "rotate(90deg) translate(10%,0)" }],
           { duration: this.ms(700), easing: "cubic-bezier(.5,0,.8,.5)", fill: "forwards" });
         this.animacionMate = a;
         await a.finished.catch(() => {});
+        if (!vale()) return;
       } else if (rey) {
         rey.style.transform = "rotate(90deg)";
       }
       this.banner("¡Jaque mate!");
-      this.confeti();
-      if (ocultarTras) setTimeout(() => this.bannerEl.classList.remove("visible"), this.ms(ocultarTras));
+      if (confeti) this.confeti();
     }
+    /* Mensaje sobre el tablero: se quita a los 2 segundos o al tocar el tablero, para poder ver la posición. */
     banner(texto) {
+      clearTimeout(this.relojBanner);
+      this.relojBanner = setTimeout(() => this.quitarBanner(), DURA_BANNER);
       this.bannerEl.firstChild.textContent = texto;
       this.bannerEl.classList.add("visible");
       const c = this.raiz.classList.contains("derechas") ? -this.rotacion : 0;   // se mantiene derecho en la pantalla de pared
       if (this.modo !== "no") this.bannerEl.firstChild.animate(
         [{ transform: `rotate(${c}deg) scale(.4) rotate(-6deg)` }, { transform: `rotate(${c}deg) scale(1.1) rotate(2deg)`, offset: 0.7 }, { transform: `rotate(${c}deg) scale(1)` }],
         { duration: this.ms(600), easing: "ease-out" });
+    }
+    quitarBanner() {
+      clearTimeout(this.relojBanner);
+      this.bannerEl.classList.remove("visible");
     }
     confeti() {
       if (this.modo !== "divertido") return;
@@ -357,7 +372,8 @@
       }
     }
     limpiarEfectos() {
-      this.bannerEl.classList.remove("visible");
+      this.vezEfecto = (this.vezEfecto || 0) + 1;
+      this.quitarBanner();
       if (this.animacionMate) { this.animacionMate.cancel(); this.animacionMate = null; }
       Object.values(this.elementos).forEach(el => (el.style.transform = ""));
       this.fx.innerHTML = "";

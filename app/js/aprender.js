@@ -161,7 +161,7 @@
     const mate = T.juego.isCheckmate(), quedan = p.tipo === "estrellas" ? T.metas.length : p.tipo === "capturar" ? enemigas().length : p.tipo === "serie" ? p.sol.length - T.k : 0;
     if (!quedan) {
       conseguido();
-      if (mate) T.tablero.efectoMate(Reglas.casillaRey(T.juego, "b"), { ocultarTras: 1800 });
+      if (mate) T.tablero.efectoMate(Reglas.casillaRey(T.juego, "b"));
       return;
     }
     // El rival no juega: vuelve a tocar a las blancas

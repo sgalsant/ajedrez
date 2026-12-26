@@ -337,7 +337,7 @@
       const etiqueta = (m.color === "w" ? `${num}. ` : `${num}… `) + Reglas.sanES(m.san);
       anadirPaso({ fen: j.fen(), etiqueta, tipo: "jugada", legal: true, san: m.san, pista: { de: m.from, a: m.to, promocion: m.promotion || null } });
       await mostrarPaso(true, { de: m.from, a: m.to });
-      if (hayDosReyes(mapaDe(j.fen())) && j.isCheckmate()) E.tablero.efectoMate(Reglas.casillaRey(j, j.turn()), { ocultarTras: 2500 });
+      if (hayDosReyes(mapaDe(j.fen())) && j.isCheckmate()) E.tablero.efectoMate(Reglas.casillaRey(j, j.turn()));
       else if (hayDosReyes(mapaDe(j.fen())) && j.inCheck()) Sonido.tocar("jaque");
       return;
     }

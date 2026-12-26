@@ -10,6 +10,7 @@ Se ejecuta entera en el navegador: HTML, CSS y JavaScript, sin compilación y si
 |---|---|
 | `app/` | La aplicación. Es lo único que se publica en las dos direcciones. Su documentación: [`app/README.md`](app/README.md) |
 | `servidor/` | Servidor opcional para reunir las partidas, **en fase de prueba** |
+| `propuestas/` | Ideas guardadas para más adelante, sin implementar: [Conquista el tablero](propuestas/conquista-el-tablero/README.md) |
 | `comprobar.sh` | Comprobaciones: se pasan en cada cambio y antes de publicar |
 | `publicar-rama.sh`, `.github/workflows/` | Publicación automática |
 | `wrangler.jsonc` | Configuración de Cloudflare |

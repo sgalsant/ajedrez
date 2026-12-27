@@ -215,10 +215,10 @@ Refuerza el tutorial con 60 preguntas (5 por lección): elegir una opción, verd
 
 ## Acceso de desarrollo
 
-Las partes sin validar están en `EN_PRUEBAS` (`js/app.js`). Para abrir una a todo el mundo, se quita de esa lista. Mientras tanto se ven desde Modo docente › Ajustes › Acceso de desarrollo, con una clave.
+Las partes sin validar están en `EN_PRUEBAS` (`js/app.js`). Para abrir una a todo el mundo, se quita de esa lista. Mientras tanto aparecen en Aprender como «Próximamente · 🔒 En pruebas»: al tocarlas se pide la clave y, si es correcta, se abren.
 
 - La clave no está en el repositorio ni en la aplicación. Es el secreto `CLAVE_DESARROLLO` del proyecto `ajedrez` de Cloudflare (Settings › Variables and Secrets, tipo Secret) y la comprueba `servidor/acceso/index.js`. También funciona desde GitHub Pages, que pregunta a la dirección de Cloudflare.
-- La aplicación solo se conecta cuando alguien escribe la clave. No la guarda. El acceso termina al salir, al recargar o tras 30 minutos sin tocar la pantalla.
+- La aplicación solo se conecta cuando alguien escribe la clave. No la guarda. El acceso termina al salir, al recargar o tras 15 minutos sin tocar la pantalla.
 - Hay un límite aproximado de 5 intentos por minuto y conexión, y 20 en total.
 - Sirve para no mostrar en clase lo que está a medias, no para guardar secretos: el código y el contenido son públicos.
 

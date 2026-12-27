@@ -10,6 +10,8 @@
     montar(raiz) {
       const { cuerpo } = App.pantalla(raiz, "Aprender");
       const n = hechas().length, total = LECCIONES.length;
+      // Lo que está en pruebas pide la clave al tocarlo
+      const abrir = async parte => { if (App.disponible(parte) || await App.pedirDesarrollo()) App.ir(parte); };
       cuerpo.append(el("div", { class: "niveles opciones-aprender" },
         el("button", { class: "tarjeta", style: "background:#1f7a6c", onclick: () => App.ir("tutorial") },
           el("span", { class: "ico" }, "🎓"),
@@ -19,14 +21,14 @@
           el("span", { class: "ico" }, "✨"),
           el("div", {}, el("b", {}, "Partidas históricas"), el("small", {}, "Mira cómo se jugaron las más famosas"),
             el("span", { class: "nivel-datos" }, `${HISTORICAS.length} partidas`))),
-        el("button", { class: "tarjeta quiz", style: "background:#a8620a", disabled: !App.quizActivo, "aria-disabled": App.quizActivo ? null : "true", onclick: () => App.ir("quiz") },
+        el("button", { class: "tarjeta quiz", style: "background:#a8620a", onclick: () => abrir("quiz") },
           el("span", { class: "ico" }, "❓"),
           el("div", {}, el("b", {}, "Quiz"), el("small", {}, App.quizActivo ? "Comprueba lo que has aprendido" : "Próximamente"),
-            App.quizActivo ? el("span", { class: "nivel-datos" }, `${PREGUNTAS.length} preguntas`) : null)),
-        App.disponible("aperturas") ? el("button", { class: "tarjeta aperturas", style: "background:#8a3b52", onclick: () => App.ir("aperturas") },
+            el("span", { class: "nivel-datos" }, App.quizActivo ? `${PREGUNTAS.length} preguntas` : "🔒 En pruebas"))),
+        el("button", { class: "tarjeta aperturas", style: "background:#8a3b52", onclick: () => abrir("aperturas") },
           el("span", { class: "ico" }, "🚀"),
-          el("div", {}, el("b", {}, "Aperturas"), el("small", {}, "Empieza bien la partida"),
-            el("span", { class: "nivel-datos" }, `🛠 En pruebas · ${APERTURAS.length} temas`))) : null));
+          el("div", {}, el("b", {}, "Aperturas"), el("small", {}, App.disponible("aperturas") ? "Empieza bien la partida" : "Próximamente"),
+            el("span", { class: "nivel-datos" }, App.disponible("aperturas") ? `${APERTURAS.length} temas` : "🔒 En pruebas")))));
     }
   };
 

@@ -5,10 +5,10 @@
   const SESION_MS = 60000;
   const PARAMS = new URLSearchParams(location.search);
   const MESA = /^[12]$/.test(PARAMS.get("mesa") || "") ? PARAMS.get("mesa") : null;   // mitad de la pantalla de dos tableros
-  /* Partes sin validar: solo se ven con el acceso de desarrollo (Modo docente › Ajustes). Para abrir una a todo el mundo, quitarla de aquí.
+  /* Partes sin validar: al tocarlas en «Aprender» se pide la clave de desarrollo. Para abrir una a todo el mundo, quitarla de aquí.
      A cada una, las pantallas que la forman. */
   const EN_PRUEBAS = { quiz: ["quiz", "quizJugar", "quizFin"], aperturas: ["aperturas", "apertura"] };
-  const DESARROLLO_MS = 30 * 60000;   // sin tocar la pantalla
+  const DESARROLLO_MS = 15 * 60000;   // sin tocar la pantalla
   const COMPROBAR = "https://ajedrez.sgalsant.workers.dev/api/desarrollo";
   let actual = null;
 
@@ -281,7 +281,7 @@
 
     /* ---------- Acceso de desarrollo: abre las partes sin validar ----------
        La clave no está en la aplicación: la comprueba el servidor de Cloudflare. El acceso no se guarda: termina al salir,
-       al recargar o tras 30 minutos sin tocar la pantalla. */
+       al recargar o tras 15 minutos sin tocar la pantalla. */
     desarrolloFin: 0,
     enDesarrollo: () => Date.now() < App.desarrolloFin,
     disponible: parte => !EN_PRUEBAS[parte] || App.enDesarrollo(),
@@ -312,8 +312,9 @@
         App.pintarDesarrollo();
         UI.modal.cerrarActual();
       };
-      await UI.modal({ titulo: "🛠 Acceso de desarrollo", contenido: el("div", {}, el("p", {}, "Abre las partes que todavía no se han validado."), campo, error,
-        el("p", { class: "nota" }, "La clave se comprueba en el servidor y no se guarda en esta pantalla. El acceso termina al salir o tras 30 minutos sin usarla.")),
+      campo.addEventListener("keydown", ev => { if (ev.key === "Enter") entrar(); });
+      await UI.modal({ titulo: "🛠 Acceso de desarrollo", contenido: el("div", {}, el("p", {}, "Esta parte está en pruebas. Escribe la clave para abrirla."), campo, error,
+        el("p", { class: "nota" }, "La clave se comprueba en el servidor y no se guarda en esta pantalla. El acceso termina al salir o tras 15 minutos sin usarla.")),
         botones: [{ texto: "Cancelar", valor: null }, { texto: "Entrar", clase: "prim", valor: null, antes: () => { entrar(); return false; } }] });
       return App.enDesarrollo();
     },

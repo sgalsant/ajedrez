@@ -1,5 +1,5 @@
 /* Generado por generar-sw.py: permite usar la aplicación sin conexión. */
-const CACHE = "ajedrez-5b50b4b649";
+const CACHE = "ajedrez-469ac33c0d";
 /* Cada archivo con su huella (SHA-256 abreviado) */
 const ARCHIVOS = {
 "./": "dd93f0b2c3c78f6a",
@@ -45,8 +45,8 @@ const ARCHIVOS = {
 "js/aperturas-datos.js": "b91e4c892955b864",
 "js/aperturas-problemas.js": "c726d5250793fc20",
 "js/aperturas.js": "f76922be16210760",
-"js/app.js": "d5b8044ce62d0e16",
-"js/aprender.js": "3d49e60d00461479",
+"js/app.js": "5fe0eb37cede23b4",
+"js/aprender.js": "f4d190f591c25270",
 "js/arbol.js": "8a330a1be4358ed4",
 "js/catalogo.js": "1cd2f887a454eab4",
 "js/componentes.js": "c13a89e278e3d266",
@@ -69,7 +69,7 @@ const ARCHIVOS = {
 "js/problemas-comentarios.js": "6f6f6e39389efe06",
 "js/problemas-datos.js": "ec502921e6cb951e",
 "js/problemas.js": "03734018e6d2aec0",
-"js/profesor.js": "e3c7f90074f8986f",
+"js/profesor.js": "972ae083ed1c4cc1",
 "js/quiz.js": "8714965c736702d3",
 "js/reglas.js": "20ff71891c35de2b",
 "js/servidor.js": "9bf75d8f1396bb15",

@@ -49,7 +49,7 @@
 
   /* ---------- Tiempo de uso: lo que pasa entre un toque y el siguiente, si no son más de 5 minutos ---------- */
   const SECCION = { nueva: "partidas", partida: "partidas", continuar: "partidas", problemas: "problemas", problema: "problemas", duelo: "problemas",
-    aprender: "aprender", tutorial: "aprender", leccion: "aprender", quiz: "aprender", quizJugar: "aprender", quizFin: "aprender", explicacion: "explicacion",
+    aprender: "aprender", tutorial: "aprender", leccion: "aprender", quiz: "aprender", quizJugar: "aprender", quizFin: "aprender", aperturas: "aprender", apertura: "aprender", explicacion: "explicacion",
     visor: "repaso", guardadas: "repaso", historicas: "repaso", maquina: "maquina", maquinaPartida: "maquina" };
   const hoy = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
   function alTocar() {

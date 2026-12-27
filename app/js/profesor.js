@@ -187,7 +187,11 @@
           el("button", { class: "btn", onclick: async () => { const c = await Comp.editarAspecto(aj.ultimaConfig); if (c) { await Store.guardarAjustes({ ultimaConfig: c }); repintar(); } } }, "Cambiar"))),
       el("div", { class: "seccion" }, el("h2", {}, "Contraseña docente"),
         el("p", { class: "nota" }, "La sesión docente se cierra sola tras 60 segundos sin tocar la pantalla, o con «Salir» junto al nombre del instituto."),
-        el("button", { class: "btn", onclick: cambiarPIN }, "Cambiar contraseña")));
+        el("button", { class: "btn", onclick: cambiarPIN }, "Cambiar contraseña")),
+      el("div", { class: "seccion" }, el("h2", {}, "🛠 Acceso de desarrollo"),
+        el("p", { class: "nota" }, "Abre en esta pantalla las partes que todavía no se han validado (aperturas y quiz), para probarlas. Necesita su propia clave, que se comprueba por Internet. Termina al pulsar «Salir», al recargar o tras 30 minutos sin usar la pantalla."),
+        App.enDesarrollo() ? el("button", { class: "btn", onclick: () => App.ir("aprender") }, "Abierto: ir a Aprender")
+          : el("button", { class: "btn", onclick: async () => { if (await App.pedirDesarrollo()) App.ir("aprender"); } }, "Introducir la clave")));
   }
 
   async function cambiarPIN() {

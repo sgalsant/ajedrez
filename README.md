@@ -9,7 +9,7 @@ Se ejecuta entera en el navegador: HTML, CSS y JavaScript, sin compilación y si
 | Carpeta o archivo | Contenido |
 |---|---|
 | `app/` | La aplicación. Es lo único que se publica en las dos direcciones. Su documentación: [`app/README.md`](app/README.md) |
-| `servidor/` | Servidor opcional para reunir las partidas, **en fase de prueba** |
+| `servidor/` | Servidor opcional para reunir las partidas, **en fase de prueba**. `servidor/acceso` es la comprobación de la clave de desarrollo que se publica con la aplicación |
 | `propuestas/` | Ideas guardadas para más adelante, sin implementar: [Conquista el tablero](propuestas/conquista-el-tablero/README.md) |
 | `comprobar.sh` | Comprobaciones: se pasan en cada cambio y antes de publicar |
 | `publicar-rama.sh`, `.github/workflows/` | Publicación automática |

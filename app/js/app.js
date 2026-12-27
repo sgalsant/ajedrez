@@ -5,7 +5,11 @@
   const SESION_MS = 60000;
   const PARAMS = new URLSearchParams(location.search);
   const MESA = /^[12]$/.test(PARAMS.get("mesa") || "") ? PARAMS.get("mesa") : null;   // mitad de la pantalla de dos tableros
-  const QUIZ_ACTIVO = false;   // pendiente de que se revisen las preguntas; mientras tanto se puede probar abriendo index.html?quiz=1
+  /* Partes sin validar: solo se ven con el acceso de desarrollo (Modo docente › Ajustes). Para abrir una a todo el mundo, quitarla de aquí.
+     A cada una, las pantallas que la forman. */
+  const EN_PRUEBAS = { quiz: ["quiz", "quizJugar", "quizFin"], aperturas: ["aperturas", "apertura"] };
+  const DESARROLLO_MS = 30 * 60000;   // sin tocar la pantalla
+  const COMPROBAR = "https://ajedrez.sgalsant.workers.dev/api/desarrollo";
   let actual = null;
 
   const breves = () => { try { return parseInt(localStorage.getItem("ajedrez-breves")) || 0; } catch (e) { return 0; } };
@@ -14,7 +18,7 @@
     actual: () => actual,
 
     mesa: MESA,
-    quizActivo: QUIZ_ACTIVO || PARAMS.get("quiz") === "1",
+    get quizActivo() { return App.disponible("quiz"); },
     /* ¿Pantalla suficientemente grande para dos tableros? (el navegador no conoce las pulgadas:
        se usa la resolución, como en el diseño de gran pantalla) */
     caben2: () => window.innerWidth >= 1600 && window.innerHeight >= 880 && window.innerWidth > window.innerHeight,
@@ -43,6 +47,9 @@
       document.getElementById("marca").append(el("span", { id: "marca-profesor", hidden: true },
         el("span", {}, "🔓 Modo docente"), el("span", { class: "sesion-tiempo" }),
         el("button", { onclick: ev => { ev.stopPropagation(); App.cerrarSesion(); UI.aviso("Has salido del modo docente"); } }, "Salir")));
+      document.getElementById("marca").append(el("span", { id: "marca-desarrollo", hidden: true },
+        el("span", {}, ["🛠", el("span", { class: "largo" }, " En pruebas")]),
+        el("button", { onclick: ev => { ev.stopPropagation(); App.salirDesarrollo(); UI.aviso("Has salido del acceso de desarrollo"); } }, "Salir")));
       window.addEventListener("resize", () => this.aplicarDiseno());
       this.vigilarInactividad();
       Servidor.iniciar();
@@ -173,6 +180,7 @@
       }
       if (actual && actual.def.desmontar) actual.def.desmontar();
       if (nombre === "inicio" && App.recargarAlVolver) { location.reload(); return; }
+      if (Object.keys(EN_PRUEBAS).some(k => EN_PRUEBAS[k].includes(nombre) && !App.disponible(k))) nombre = "inicio";
       const raiz = document.getElementById("app");
       raiz.innerHTML = "";
       const def = pantallas[nombre];
@@ -271,6 +279,58 @@
       if (activo) ind.querySelector(".sesion-tiempo").textContent = Math.ceil(resto / 1000) + " s";
     },
 
+    /* ---------- Acceso de desarrollo: abre las partes sin validar ----------
+       La clave no está en la aplicación: la comprueba el servidor de Cloudflare. El acceso no se guarda: termina al salir,
+       al recargar o tras 30 minutos sin tocar la pantalla. */
+    desarrolloFin: 0,
+    enDesarrollo: () => Date.now() < App.desarrolloFin,
+    disponible: parte => !EN_PRUEBAS[parte] || App.enDesarrollo(),
+    async comprobarClave(clave) {
+      const c = new AbortController(), t = setTimeout(() => c.abort(), 12000);
+      try {
+        const r = await fetch(COMPROBAR, { method: "POST", signal: c.signal, credentials: "omit", referrerPolicy: "no-referrer", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ clave }) });
+        const d = await r.json().catch(() => ({}));
+        if (r.ok && d.ok === true) return "";
+        return { 401: "Clave incorrecta.", 429: "Demasiados intentos. Espera un minuto.", 503: "La clave todavía no está puesta en el servidor." }[r.status] || "El servidor no ha podido comprobar la clave.";
+      } catch (e) { return "No se ha podido conectar. Hace falta Internet para comprobar la clave."; } finally { clearTimeout(t); }
+    },
+    async pedirDesarrollo() {
+      if (App.enDesarrollo()) return true;
+      const campo = el("input", { type: "password", inputmode: "numeric", autocomplete: "off", maxlength: 40, class: "pin", "aria-label": "Clave de desarrollo" });
+      const error = el("p", { class: "error-clave", role: "alert" });
+      let ocupado = false;
+      const entrar = async () => {
+        if (ocupado || !campo.value) return;
+        ocupado = true; error.textContent = "Comprobando…";
+        const fallo = await App.comprobarClave(campo.value);
+        ocupado = false;
+        if (!campo.isConnected) return;
+        if (fallo) { Sonido.tocar("error"); error.textContent = fallo; campo.value = ""; return; }
+        App.desarrolloFin = Date.now() + DESARROLLO_MS;
+        clearInterval(App.desarrolloReloj);
+        App.desarrolloReloj = setInterval(App.pintarDesarrollo, 5000);
+        App.pintarDesarrollo();
+        UI.modal.cerrarActual();
+      };
+      await UI.modal({ titulo: "🛠 Acceso de desarrollo", contenido: el("div", {}, el("p", {}, "Abre las partes que todavía no se han validado."), campo, error,
+        el("p", { class: "nota" }, "La clave se comprueba en el servidor y no se guarda en esta pantalla. El acceso termina al salir o tras 30 minutos sin usarla.")),
+        botones: [{ texto: "Cancelar", valor: null }, { texto: "Entrar", clase: "prim", valor: null, antes: () => { entrar(); return false; } }] });
+      return App.enDesarrollo();
+    },
+    salirDesarrollo() {
+      App.desarrolloFin = 0;
+      clearInterval(App.desarrolloReloj);
+      App.pintarDesarrollo();
+      if (actual && (["inicio", "aprender", "tutorial", "profesor"].includes(actual.nombre) || Object.values(EN_PRUEBAS).flat().includes(actual.nombre))) App.ir("inicio");
+    },
+    pintarDesarrollo() {
+      if (App.desarrolloFin && !App.enDesarrollo()) { App.salirDesarrollo(); return; }
+      const ind = document.getElementById("marca-desarrollo");
+      if (!ind || ind.hidden !== App.enDesarrollo()) return;
+      ind.hidden = !App.enDesarrollo();
+      document.documentElement.style.setProperty("--ancho-marca", document.getElementById("marca").offsetWidth + "px");
+    },
+
     vigilarInactividad() {
       let t;
       const reiniciar = () => {
@@ -285,7 +345,7 @@
           else if (Store.ajustes().escaparate !== false) App.ir("escaparate");
         }, min * 60000);
       };
-      ["pointerdown", "keydown"].forEach(ev => window.addEventListener(ev, () => { reiniciar(); App.renovarSesion(); }, true));
+      ["pointerdown", "keydown"].forEach(ev => window.addEventListener(ev, () => { reiniciar(); App.renovarSesion(); if (App.enDesarrollo()) App.desarrolloFin = Date.now() + DESARROLLO_MS; }, true));
       reiniciar();
     }
   };

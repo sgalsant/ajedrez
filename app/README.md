@@ -198,12 +198,29 @@ Menú «🎓 Aprender»: «Tutorial», «Partidas históricas» y «Quiz». El t
 
 ## Quiz
 
-**Desactivado** hasta que se revisen las preguntas: aparece como «Próximamente». Para probarlo, abrir `index.html?quiz=1`; para activarlo para todo el mundo, poner `QUIZ_ACTIVO = true` en `js/app.js`.
+**En pruebas** hasta que se revisen las preguntas: aparece como «Próximamente» y solo se abre con el [acceso de desarrollo](#acceso-de-desarrollo).
 
 Refuerza el tutorial con 60 preguntas (5 por lección): elegir una opción, verdadero o falso, tocar casillas o hacer la jugada en el tablero. Se puede hacer un quiz de una lección (5 preguntas) o un repaso general (10 preguntas, cada una de una lección distinta). Hay una respuesta por pregunta, siempre con explicación; al final se enlazan las lecciones que conviene repasar y se pueden repetir las falladas. No pide nombre ni cuenta para el ranking; la pantalla guarda el mejor resultado de cada tema (`quizMejores` en ajustes).
 
 - `js/preguntas.js`: preguntas; arriba se explica el formato.
 - `js/quiz.js`: pantallas y corrección.
+
+## Aperturas
+
+**En pruebas**, solo con el [acceso de desarrollo](#acceso-de-desarrollo). Están en Aprender › Aperturas: tres temas de principios (consejos, mate del pastor y errores frecuentes) y tres aperturas (Italiana, Siciliana y Gambito de Dama), con 1 a 3 líneas cortas cada uno. Cada línea se puede mirar explicada, repetir (la aplicación mueve por el rival) y seguir contra la máquina desde la última posición. Las aperturas tienen además 24 problemas cada una y dos partidas históricas. Los problemas de aperturas no cuentan en las estadísticas.
+
+- `js/aperturas-datos.js`: líneas y explicaciones propias. Las posiciones se han comprobado con Stockfish.
+- `js/aperturas-problemas.js`: problemas de Lichess (CC0) de partidas con cada apertura.
+- `js/aperturas.js`: pantallas.
+
+## Acceso de desarrollo
+
+Las partes sin validar están en `EN_PRUEBAS` (`js/app.js`). Para abrir una a todo el mundo, se quita de esa lista. Mientras tanto se ven desde Modo docente › Ajustes › Acceso de desarrollo, con una clave.
+
+- La clave no está en el repositorio ni en la aplicación. Es el secreto `CLAVE_DESARROLLO` del proyecto `ajedrez` de Cloudflare (Settings › Variables and Secrets, tipo Secret) y la comprueba `servidor/acceso/index.js`. También funciona desde GitHub Pages, que pregunta a la dirección de Cloudflare.
+- La aplicación solo se conecta cuando alguien escribe la clave. No la guarda. El acceso termina al salir, al recargar o tras 30 minutos sin tocar la pantalla.
+- Hay un límite aproximado de 5 intentos por minuto y conexión, y 20 en total.
+- Sirve para no mostrar en clase lo que está a medias, no para guardar secretos: el código y el contenido son públicos.
 
 ## Dónde se publica
 

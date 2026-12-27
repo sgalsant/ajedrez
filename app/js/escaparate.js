@@ -43,6 +43,8 @@
       resultado: final || (ultimo === "w" ? "1-0" : "0-1"), causa: g.isCheckmate() ? "mate" : final === "1/2-1/2" ? "acuerdo" : "rendicion", config: CONFIG_INICIAL };
   }
 
+  window.Historicas = { registro: titulo => registroHistorico(HISTORICAS.find(h => h.titulo === titulo)) };
+
   const FILTROS = [["todas", "Todas", () => true], ["antiguas", "Hasta 1949", h => h.anio && h.anio < 1950], ["s20", "1950-1999", h => h.anio >= 1950 && h.anio < 2000],
     ["s21", "2000-2015", h => h.anio >= 2000 && h.anio < 2016], ["recientes", "Desde 2016", h => h.anio >= 2016], ["mundial", "🏆 Campeonatos del mundo", h => /^Mundial/.test(h.titulo) || /Campeonato del Mundo/.test(h.texto)]];
   let filtro = "todas", busqueda = "";

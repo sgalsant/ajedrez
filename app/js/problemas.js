@@ -73,6 +73,7 @@
   };
 
   async function anotar(P, cambios) {
+    if (P.grupo) return;
     const id = "p_" + P.p[0] + "@" + (await idDispositivo());
     const antiguo = Store.obtener("problemas", "p_" + P.p[0]);
     const r = Object.assign({ problema: P.p[0], nivel: P.nivel.id, dificultad: P.p[3], intentos: 0, resueltos: 0, fallos: 0, soluciones: 0 },
@@ -132,14 +133,16 @@
   /* ---------- Resolver un problema ---------- */
   App.pantallas.problema = {
     montar(raiz, params) {
-      const nivel = NIVELES.find(n => n.id === params.nivel) || NIVELES[0];
+      // Desde una apertura: sus problemas, de más fácil a más difícil y sin contar en las estadísticas
+      const ap = params.apertura, grupo = ap ? APERTURAS_PROBLEMAS[ap.id] : null;
+      const nivel = grupo ? { nombre: ap.titulo } : NIVELES.find(n => n.id === params.nivel) || NIVELES[0];
       const config = Object.assign({}, CONFIG_INICIAL, Store.ajustes().ultimaConfig || {});
-      const { pantalla, cuerpo } = App.pantalla(raiz, `Problemas · ${nivel.nombre}`, { volver: "problemas" });
+      const { pantalla, cuerpo } = App.pantalla(raiz, `Problemas · ${nivel.nombre}`, { volver: grupo ? "apertura" : "problemas" });
       cuerpo.remove();
       const zona = el("div", { class: "zona-tablero" });
       const lateral = el("div", { class: "lateral" });
       pantalla.append(el("div", { class: "juego visor problema" }, zona, lateral));
-      P = { nivel, config, zona, ocupado: true, tiempo: UI.temporizadores(), vistos: new Set(), conSolucion: new Set() };
+      P = { nivel, grupo, config, zona, ocupado: true, tiempo: UI.temporizadores(), vistos: new Set(), conSolucion: new Set() };
       P.tablero = new Tablero(zona, {
         config, interactivo: true,
         puedeMover: (sq, cod) => !P.ocupado && !P.fin && cod[0] === P.color,
@@ -171,6 +174,11 @@
 
   /* Siguiente problema del nivel: primero los que nunca se han resuelto, y de ellos los menos intentados. */
   function elegir() {
+    if (P.grupo) {
+      const quedan = () => P.grupo.find(p => !P.vistos.has(p[0]));
+      if (!quedan()) P.vistos.clear();
+      return quedan();
+    }
     const probs = deNivel(P.nivel.id).filter(p => !P.p || p[0] !== P.p[0]);
     const tot = totales();
     const sinResolver = probs.filter(p => !(tot.get(p[0]) || {}).resueltos);
@@ -232,6 +240,7 @@
 
   function pintarDatosProblema() {
     if (!P || !P.p || !P.datos) return;
+    if (P.grupo) { P.datos.textContent = `Problema ${P.grupo.indexOf(P.p) + 1} de ${P.grupo.length} de esta apertura.`; return; }
     const r = registro(P.p[0]) || {};
     P.datos.textContent = r.intentos
       ? `Este problema se ha intentado ${r.intentos} ${r.intentos === 1 ? "vez" : "veces"} y se ha resuelto ${r.resueltos || 0} ${r.resueltos === 1 ? "vez" : "veces"}.`

@@ -22,7 +22,11 @@
         el("button", { class: "tarjeta quiz", style: "background:#a8620a", disabled: !App.quizActivo, "aria-disabled": App.quizActivo ? null : "true", onclick: () => App.ir("quiz") },
           el("span", { class: "ico" }, "❓"),
           el("div", {}, el("b", {}, "Quiz"), el("small", {}, App.quizActivo ? "Comprueba lo que has aprendido" : "Próximamente"),
-            App.quizActivo ? el("span", { class: "nivel-datos" }, `${PREGUNTAS.length} preguntas`) : null))));
+            App.quizActivo ? el("span", { class: "nivel-datos" }, `${PREGUNTAS.length} preguntas`) : null)),
+        App.disponible("aperturas") ? el("button", { class: "tarjeta aperturas", style: "background:#8a3b52", onclick: () => App.ir("aperturas") },
+          el("span", { class: "ico" }, "🚀"),
+          el("div", {}, el("b", {}, "Aperturas"), el("small", {}, "Empieza bien la partida"),
+            el("span", { class: "nivel-datos" }, `🛠 En pruebas · ${APERTURAS.length} temas`))) : null));
     }
   };
 

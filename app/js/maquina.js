@@ -112,16 +112,19 @@
 
   /* ---------- Partida ---------- */
   App.pantallas.maquinaPartida = {
-    async montar(raiz) {
-      const nivel = NIVELES.find(n => n.id === elegido.nivel);
+    /* params.apertura (opcional): { titulo, color, jugadas (de-a), nivel }, para seguir desde una posición de «Aperturas» */
+    async montar(raiz, params = {}) {
+      const ap = params.apertura || null;
+      const nivel = NIVELES.find(n => n.id === (ap ? ap.nivel : elegido.nivel));
       const config = Object.assign({}, CONFIG_INICIAL, Store.ajustes().ultimaConfig || {});
-      const color = elegido.color === "azar" ? (Math.random() < .5 ? "w" : "b") : elegido.color;
+      const color = ap ? ap.color : elegido.color === "azar" ? (Math.random() < .5 ? "w" : "b") : elegido.color;
       const bEval = el("button", { class: "btn peq", "aria-pressed": "false", title: "Mostrar u ocultar la barra de evaluación", onclick: alternarEval }, "📊 Evaluación");
-      const { pantalla, cuerpo } = App.pantalla(raiz, `Contra la máquina · ${nivel.nombre}`, { volver: "maquina", acciones: [bEval] });
+      const { pantalla, cuerpo } = App.pantalla(raiz, `Contra la máquina · ${nivel.nombre}`, { volver: ap ? "apertura" : "maquina", acciones: [bEval] });
       cuerpo.remove();
       const zona = el("div", { class: "zona-tablero" }), lateral = el("div", { class: "lateral" });
       pantalla.append(el("div", { class: "juego visor problema maquina" }, zona, lateral));
-      M = { nivel, config, color, zona, bEval, juego: new Reglas.Chess(), ocupado: true, fin: false, inicio: new Date().toISOString(), tiempo: UI.temporizadores(), rival: new Rival() };
+      M = { nivel, config, color, zona, bEval, juego: new Reglas.Chess(), ocupado: true, fin: false, inicio: new Date().toISOString(), tiempo: UI.temporizadores(), rival: new Rival(), apertura: ap, base: 0 };
+      if (ap) { for (const u of ap.jugadas) M.juego.move({ from: u.slice(0, 2), to: u.slice(2, 4) }); M.base = ap.jugadas.length; }
       M.tablero = new Tablero(zona, {
         config, interactivo: true, orientacion: color,
         puedeMover: (sq, cod) => !M.ocupado && !M.fin && cod[0] === color,
@@ -142,17 +145,17 @@
       M.bRendirse = el("button", { class: "btn", onclick: rendirse }, "🏳 Rendirse");
       lateral.append(
         el("div", { class: "info-partida info-problema" }, el("b", {}, `${color === "w" ? "♔" : "♚"} Juegas con ${color === "w" ? "blancas" : "negras"}`),
-          el("div", { class: "nota" }, `Máquina: nivel ${nivel.nombre} ${nivel.ico}`)),
+          el("div", { class: "nota" }, `Máquina: nivel ${nivel.nombre} ${nivel.ico}`), ap ? el("div", { class: "nota" }, `Desde: ${ap.titulo}`) : null),
         M.estado, M.lista,
         el("div", { class: "navegacion botones-maquina" }, M.bDeshacer, M.bRendirse));
       const yo = M;
       pintar();
       ponerEstado("Preparando la máquina…");
-      await M.tablero.ponerPosicion(M.juego.fen(), { animar: false, sonido: false });
+      await mostrar(jugadas().pop(), false);
       if (M === yo) turno();
     },
     async antesDeSalir() {
-      if (!M || M.fin || !M.juego.history().length) return true;
+      if (!M || M.fin || M.juego.history().length <= M.base) return true;
       if (document.querySelector(".modal-fondo")) return false;
       return !!(await UI.confirmar("Salir de la partida", "La partida contra la máquina no se guarda y se perderá. ¿Salir?", "Salir", "Seguir jugando"));
     },
@@ -176,7 +179,7 @@
     const pasos = [{}, ...jugadas().map(m => ({ san: m.san, color: m.color }))];
     Comp.listaJugadas(M.lista, pasos, pasos.length - 1, null);
     // Se deshace hasta la última jugada propia: con negras, la primera de la máquina no cuenta
-    M.bDeshacer.disabled = M.ocupado || M.fin || !jugadas().some(m => m.color === M.color);
+    M.bDeshacer.disabled = M.ocupado || M.fin || !jugadas().slice(M.base).some(m => m.color === M.color);
     M.bRendirse.disabled = M.fin;
     if (M.eval) M.eval.poner(M.juego.fen(), { resultado: M.fin ? M.resultado : null });
   }
@@ -272,9 +275,9 @@
     const r = await UI.modal({ titulo: "Fin de la partida", clase: "fin-partida", cerrable: false,
       contenido: el("div", {}, el("p", { style: "font-size:26px;font-weight:800" }, tablas ? "🤝 Tablas" : gano ? "🏆 ¡Has ganado a la máquina!" : "Esta vez ha ganado la máquina"),
         el("p", {}, `Motivo: ${Reglas.CAUSAS[causa]}. Nivel: ${M.nivel.nombre}.`)),
-      botones: [registro.jugadas.length ? { texto: "🔍 Repasarla", valor: "ver" } : null, { texto: "Cambiar nivel", valor: "nivel" }, { texto: "↺ Otra partida", valor: "otra", clase: "prim" }].filter(Boolean) });
+      botones: [registro.jugadas.length ? { texto: "🔍 Repasarla", valor: "ver" } : null, { texto: M.apertura ? "Volver a la apertura" : "Cambiar nivel", valor: "nivel" }, { texto: "↺ Otra partida", valor: "otra", clase: "prim" }].filter(Boolean) });
     if (M !== yo) return;
-    if (r === "ver") App.ir("visor", { registro, volver: "maquina" }); else App.ir(r === "otra" ? "maquinaPartida" : "maquina");
+    if (r === "ver") App.ir("visor", { registro, volver: yo.apertura ? "apertura" : "maquina" }); else if (r === "otra") App.ir("maquinaPartida", { apertura: yo.apertura }); else App.ir(yo.apertura ? "apertura" : "maquina");
   }
 
   const EXPERTO = NIVELES[NIVELES.length - 1];

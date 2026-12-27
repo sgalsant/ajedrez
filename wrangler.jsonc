@@ -1,8 +1,14 @@
-// Publicación en Cloudflare: solo la carpeta «app». GitHub Pages no usa este archivo.
+// Publicación en Cloudflare: la carpeta «app» y la comprobación de la clave de desarrollo. GitHub Pages no usa este archivo.
 {
   "name": "ajedrez",
+  "main": "servidor/acceso/index.js",   // solo atiende lo que no es un archivo de «app»
   "compatibility_date": "2026-12-01",
   "workers_dev": true,       // dirección pública: ajedrez.sgalsant.workers.dev
   "preview_urls": false,
-  "assets": { "directory": "./app" }
+  "keep_vars": true,         // al publicar no se borran las variables puestas en el panel de Cloudflare
+  "assets": { "directory": "./app" },
+  "ratelimits": [
+    { "name": "LIMITE_CLAVE", "namespace_id": "7201", "simple": { "limit": 5, "period": 60 } },
+    { "name": "LIMITE_CLAVE_TOTAL", "namespace_id": "7202", "simple": { "limit": 20, "period": 60 } }
+  ]
 }

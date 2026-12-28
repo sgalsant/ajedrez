@@ -4,6 +4,7 @@
  *   toca     casillas que hay que tocar · mueve: todas las casillas a las que puede ir la pieza de esa casilla · azar: una casilla cualquiera
  *   jugada   jugadas correctas · cond: "jaque" o "mate" · pieza: única pieza que se puede mover
  * marca: casillas resaltadas desde el principio, separadas por espacios · final: posición que se enseña al responder
+ * antes y previa: posición anterior y jugada del rival, que se ve al empezar y queda señalada con una flecha
  * ex: explicación que se muestra al responder. */
 (function () {
   const VACIO = "8/8/8/8/8/8/8/8 w - - 0 1", INICIO = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
@@ -68,6 +69,11 @@
     { l: "mate", fen: f("3k4/8/3K4/8/8/8/8/Q7"), t: "Da jaque mate con la dama.", cond: "mate", ex: "La dama ataca por la fila 8 y tu rey vigila la fila 7." },
     { l: "mate", fen: "1R5k/R7/8/8/8/8/8/6K1 b - - 0 1", t: "¿Qué le pasa al rey negro?", op: ["Es jaque mate", "Está en jaque, pero puede escapar", "Está ahogado"], ex: "Una torre lo ataca y la otra vigila la fila 7." },
     { l: "mate", fen: "R5k1/5ppp/8/8/8/8/8/6K1 b - - 0 1", t: "Después del jaque mate, la partida sigue hasta capturar el rey.", vf: false, ex: "Con el jaque mate se acaba la partida." },
+    { l: "mate", fen: f("8/8/8/4k3/8/8/8/R3K3"), t: "Con el rey y una torre se puede dar jaque mate al rey solo.", vf: true, final: "R6k/8/6K1/8/8/8/8/8 b - - 0 1", ex: "Mira un ejemplo en el tablero: la torre ataca por la fila 8 y tu rey vigila la fila 7." },
+    { l: "mate", fen: f("8/8/8/4k3/8/8/8/3QK3"), t: "Con el rey y la dama se puede dar jaque mate al rey solo.", vf: true, final: "7k/6Q1/6K1/8/8/8/8/8 b - - 0 1", ex: "Mira un ejemplo en el tablero: la dama ataca pegada al rey negro y tu rey la defiende." },
+    { l: "mate", fen: VACIO, t: "¿Cuál de estas piezas basta, con ayuda de tu rey, para dar jaque mate al rey solo?", op: ["Una torre", "Un alfil", "Un caballo"], ex: "Basta una torre o una dama. Con un solo alfil o un solo caballo es imposible." },
+    { l: "mate", fen: VACIO, t: "¿Con qué piezas NO se puede dar jaque mate al rey solo?", op: ["Rey y caballo", "Rey y torre", "Rey y dama", "Rey y dos torres"], ex: "Con el rey y un solo caballo no existe ningún jaque mate: la partida es tablas." },
+    { l: "mate", fen: f("8/8/4k3/8/8/8/4P3/4K3"), t: "Si solo te quedan el rey y un peón, ya no puedes ganar.", vf: false, ex: "El peón puede coronar y convertirse en dama o en torre. Con cualquiera de ellas y tu rey puedes dar jaque mate." },
 
     { l: "enroque", fen: "4k3/8/8/8/8/8/PPPPPPPP/R3K2R w KQ - 0 1", t: "Haz el enroque corto.", jugada: ["e1g1"], ex: "El rey va dos casillas hacia la torre más cercana y la torre salta a su otro lado." },
     { l: "enroque", fen: "4k3/8/8/8/8/8/PPPPPPPP/R3K2R w KQ - 0 1", t: "¿Cuántas casillas se mueve el rey al enrocar?", op: ["Dos", "Una", "Tres", "Las que quiera"], ex: "Siempre dos, hacia un lado o hacia el otro." },
@@ -75,8 +81,8 @@
     { l: "enroque", fen: "4k3/8/8/8/8/8/PPPPPPPP/R3K2R w - - 0 1", t: "Si el rey se ha movido y ha vuelto a su casilla, todavía puede enrocar.", vf: false, ex: "Ni el rey ni esa torre pueden haberse movido antes." },
     { l: "enroque", fen: "4k3/8/8/8/8/8/PPPPPPPP/R1B1K2R w KQ - 0 1", t: "Enroca hacia el lado que se pueda.", jugada: ["e1g1"], ex: "Al otro lado hay un alfil en medio." },
 
-    { l: "especiales", fen: "4k3/8/8/1Pp5/8/8/8/4K3 w - c6 0 2", t: "El peón negro acaba de avanzar de c7 a c5. Captúralo al paso.", jugada: ["b5c6"], ex: "El peón va en diagonal a la casilla que se ha saltado el peón rival." },
-    { l: "especiales", fen: "4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 2", t: "La captura al paso se puede guardar para más adelante.", vf: false, ex: "Hay que hacerla en la jugada siguiente o se pierde la ocasión." },
+    { l: "especiales", fen: "4k3/8/8/1Pp5/8/8/8/4K3 w - c6 0 2", antes: "4k3/2p5/8/1P6/8/8/8/4K3 b - - 0 1", previa: "c7c5", t: "El peón negro acaba de avanzar de c7 a c5. Captúralo al paso.", jugada: ["b5c6"], ex: "El peón va en diagonal a la casilla que se ha saltado el peón rival." },
+    { l: "especiales", fen: "4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 2", antes: "4k3/3p4/8/4P3/8/8/8/4K3 b - - 0 1", previa: "d7d5", t: "La captura al paso se puede guardar para más adelante.", vf: false, ex: "Hay que hacerla en la jugada siguiente o se pierde la ocasión." },
     { l: "especiales", fen: "k7/2Q5/8/8/8/8/8/7K b - - 0 1", t: "Les toca a las negras. ¿Qué ha pasado?", op: ["Rey ahogado: son tablas", "Es jaque mate", "El rey está en jaque", "Pueden seguir jugando"], ex: "El rey no está en jaque, pero no tiene ninguna jugada." },
     { l: "especiales", fen: INICIO, t: "¿Qué significa que una partida acabe en tablas?", op: ["Que es un empate", "Que ganan las blancas", "Que ganan las negras", "Que hay que repetirla"], ex: "También se puede acordar entre las dos personas que juegan." },
     { l: "especiales", fen: f("8/8/8/8/8/2k5/8/K1b5"), t: "Si solo quedan los dos reyes y un alfil, la partida es tablas.", vf: true, ex: "Con tan pocas piezas no se puede dar jaque mate." }

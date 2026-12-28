@@ -1,5 +1,5 @@
 /* Generado por generar-sw.py: permite usar la aplicación sin conexión. */
-const CACHE = "ajedrez-8a557f47c9";
+const CACHE = "ajedrez-35388b7bfc";
 /* Cada archivo con su huella (SHA-256 abreviado) */
 const ARCHIVOS = {
 "./": "dd93f0b2c3c78f6a",
@@ -65,13 +65,13 @@ const ARCHIVOS = {
 "js/motor/stockfish-19-lite.js": "c62ed7bfadfe35a8",
 "js/motor/stockfish-19-lite.wasm": "ddf06cdaf0b8e35c",
 "js/partida.js": "98751a2c484ed55e",
-"js/preguntas.js": "a02251726ec2deab",
+"js/preguntas.js": "bc7f3b1b80550880",
 "js/presentacion.js": "ee582230d8b3267e",
 "js/problemas-comentarios.js": "6f6f6e39389efe06",
 "js/problemas-datos.js": "ec502921e6cb951e",
 "js/problemas.js": "03734018e6d2aec0",
 "js/profesor.js": "972ae083ed1c4cc1",
-"js/quiz.js": "f3b5ad3e21b273bd",
+"js/quiz.js": "19f9349c05481ebb",
 "js/reglas.js": "20ff71891c35de2b",
 "js/servidor.js": "9bf75d8f1396bb15",
 "js/sonido.js": "5201e78066b392f8",

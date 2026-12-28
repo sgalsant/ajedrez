@@ -87,7 +87,16 @@
     Q.tablero.setFlechas([], (p.marca || "").split(" ").filter(Boolean).map(sq => ({ sq, color: "verde" })));
     Q.tablero.marcarUltima(null, null); Q.tablero.marcarJaque(null);
     botones();
-    await Q.tablero.ponerPosicion(p.fen, { animar: false, sonido: false });
+    if (p.previa) {   // primero se ve la jugada del rival
+      const de = p.previa.slice(0, 2), a = p.previa.slice(2, 4);
+      await Q.tablero.ponerPosicion(p.antes, { animar: false, sonido: false });
+      await Q.tiempo.esperar(900);
+      if (!Q || Q.clave !== clave) return;
+      Q.tablero.marcarUltima(de, a);
+      await Q.tablero.ponerPosicion(p.fen, { pista: { de, a } });
+      if (!Q || Q.clave !== clave) return;
+      Q.tablero.setFlechas([{ de, a, color: "amarillo" }], []);
+    } else await Q.tablero.ponerPosicion(p.fen, { animar: false, sonido: false });
     if (!Q || Q.clave !== clave) return;
     Q.ocupado = false; botones();
   }
@@ -146,6 +155,7 @@
     try { if (promocion !== null) m = Q.juego.move({ from: de, to: a, promotion: promocion }); } catch (e) { m = null; }
     if (!m) { Q.ocupado = false; Q.tablero.recolocar(); return; }
     const bien = vale(p, m, Q.juego);
+    Q.tablero.setFlechas([], []);
     Q.tablero.marcarUltima(m.from, m.to);
     await Q.tablero.ponerPosicion(Q.juego.fen(), { pista: { de: m.from, a: m.to, promocion: m.promotion || null } });
     if (!Q || Q.clave !== clave) return;

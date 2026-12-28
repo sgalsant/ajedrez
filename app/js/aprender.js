@@ -21,10 +21,10 @@
           el("span", { class: "ico" }, "✨"),
           el("div", {}, el("b", {}, "Partidas históricas"), el("small", {}, "Mira cómo se jugaron las más famosas"),
             el("span", { class: "nivel-datos" }, `${HISTORICAS.length} partidas`))),
-        el("button", { class: "tarjeta quiz", style: "background:#a8620a", onclick: () => abrir("quiz") },
+        el("button", { class: "tarjeta quiz", style: "background:#a8620a", onclick: () => App.ir("quiz") },
           el("span", { class: "ico" }, "❓"),
-          el("div", {}, el("b", {}, "Quiz"), el("small", {}, App.quizActivo ? "Comprueba lo que has aprendido" : "Próximamente"),
-            el("span", { class: "nivel-datos" }, App.quizActivo ? `${PREGUNTAS.length} preguntas` : "🔒 En pruebas"))),
+          el("div", {}, el("b", {}, "Quiz"), el("small", {}, "Comprueba lo que has aprendido"),
+            el("span", { class: "nivel-datos" }, `${PREGUNTAS.length} preguntas`))),
         el("button", { class: "tarjeta aperturas", style: "background:#8a3b52", onclick: () => abrir("aperturas") },
           el("span", { class: "ico" }, "🚀"),
           el("div", {}, el("b", {}, "Aperturas"), el("small", {}, App.disponible("aperturas") ? "Empieza bien la partida" : "Próximamente"),
@@ -218,7 +218,7 @@
     Sonido.tocar("mate");
     const r = await UI.modal({ titulo: "🎉 ¡Lección terminada!", cerrable: false,
       contenido: `<p>Has completado <b>${UI.esc(l.titulo)}</b>.</p>` + (sig ? `<p class="nota">La siguiente es <b>${UI.esc(sig.titulo)}</b>.</p>` : `<p class="nota">Era la última lección. ¡A jugar!</p>`),
-      botones: [{ texto: "Ver las lecciones", valor: "lista" }, ...(App.quizActivo ? [{ texto: "❓ Quiz de esta lección", valor: "quiz" }] : []), sig ? { texto: "Siguiente lección ▶", valor: "sig", clase: "prim" } : { texto: "♞ Jugar una partida", valor: "jugar", clase: "prim" }] });
+      botones: [{ texto: "Ver las lecciones", valor: "lista" }, { texto: "❓ Quiz de esta lección", valor: "quiz" }, sig ? { texto: "Siguiente lección ▶", valor: "sig", clase: "prim" } : { texto: "♞ Jugar una partida", valor: "jugar", clase: "prim" }] });
     if (r === "sig") App.ir("leccion", { id: sig.id }); else if (r === "quiz") App.ir("quizJugar", { tema: l.id }); else App.ir(r === "jugar" ? "nueva" : "tutorial");
   }
 })();

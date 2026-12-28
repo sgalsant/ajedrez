@@ -198,9 +198,7 @@ Menú «🎓 Aprender»: «Tutorial», «Partidas históricas» y «Quiz». El t
 
 ## Quiz
 
-**En pruebas** hasta que se revisen las preguntas: aparece como «Próximamente» y solo se abre con el [acceso de desarrollo](#acceso-de-desarrollo).
-
-Refuerza el tutorial con 60 preguntas (5 por lección): elegir una opción, verdadero o falso, tocar casillas o hacer la jugada en el tablero. Se puede hacer un quiz de una lección (5 preguntas) o un repaso general (10 preguntas, cada una de una lección distinta). Hay una respuesta por pregunta, siempre con explicación; al final se enlazan las lecciones que conviene repasar y se pueden repetir las falladas. No pide nombre ni cuenta para el ranking; la pantalla guarda el mejor resultado de cada tema (`quizMejores` en ajustes).
+Refuerza el tutorial con 65 preguntas (al menos 5 por lección): elegir una opción, verdadero o falso, tocar casillas o hacer la jugada en el tablero. Se puede hacer un quiz de una lección (5 preguntas) o un repaso general (10 preguntas, cada una de una lección distinta). Hay una respuesta por pregunta, siempre con explicación. Al tocar una pieza no se señala a dónde puede ir, y llevarla a donde no puede cuenta como respuesta incorrecta; al final se enlazan las lecciones que conviene repasar y se pueden repetir las falladas. No pide nombre ni cuenta para el ranking; la pantalla guarda el mejor resultado de cada tema (`quizMejores` en ajustes).
 
 - `js/preguntas.js`: preguntas; arriba se explica el formato.
 - `js/quiz.js`: pantallas y corrección.

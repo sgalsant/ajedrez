@@ -45,11 +45,12 @@
       pantalla.append(el("div", { class: "juego visor leccion quiz" }, zona, lateral));
       const config = Object.assign({}, CONFIG_INICIAL, Store.ajustes().ultimaConfig || {});
       Q = { tema, lista, repaso: !!params.preguntas, n: 0, notas: [], ocupado: true, config, tiempo: UI.temporizadores(), marcadas: [] };
-      Q.tablero = new Tablero(zona, { config, interactivo: true,
+      Q.tablero = new Tablero(zona, { config, interactivo: true, ayudas: false,   // señalar las casillas sería dar la respuesta
         puedeMover: (sq, cod) => !Q.ocupado && !Q.hecho && Q.tipo === "jugada" && cod[0] === "w" && (!preg().pieza || preg().pieza === cod[1]),
         destinos: sq => Reglas.destinos(Q.juego, sq),
         alTocarCasilla: tocar,
-        alMover: mover });
+        alMover: mover,
+        alNoPermitido: noPuede });
       Q.puntos = el("div", { class: "progreso-leccion" });
       Q.cuenta = el("p", { class: "nota cuenta-quiz" });
       Q.texto = el("p", { class: "texto-leccion", "aria-live": "polite" });
@@ -83,10 +84,19 @@
     Q.opciones.classList.remove("respondida");
     Q.opciones.classList.toggle("cortas", ops.every(([t]) => t.length < 14));
     Q.tablero.limpiarEfectos(); Q.tablero.deseleccionar();
-    Q.tablero.setFlechas([], p.marca ? [{ sq: p.marca, color: "verde" }] : []);
+    Q.tablero.setFlechas([], (p.marca || "").split(" ").filter(Boolean).map(sq => ({ sq, color: "verde" })));
     Q.tablero.marcarUltima(null, null); Q.tablero.marcarJaque(null);
     botones();
-    await Q.tablero.ponerPosicion(p.fen, { animar: false, sonido: false });
+    if (p.previa) {   // primero se ve la jugada del rival
+      const de = p.previa.slice(0, 2), a = p.previa.slice(2, 4);
+      await Q.tablero.ponerPosicion(p.antes, { animar: false, sonido: false });
+      await Q.tiempo.esperar(900);
+      if (!Q || Q.clave !== clave) return;
+      Q.tablero.marcarUltima(de, a);
+      await Q.tablero.ponerPosicion(p.fen, { pista: { de, a } });
+      if (!Q || Q.clave !== clave) return;
+      Q.tablero.setFlechas([{ de, a, color: "amarillo" }], []);
+    } else await Q.tablero.ponerPosicion(p.fen, { animar: false, sonido: false });
     if (!Q || Q.clave !== clave) return;
     Q.ocupado = false; botones();
   }
@@ -106,6 +116,7 @@
     Q.respuesta.className = "respuesta-leccion " + (bien ? "bien" : "mal");
     Q.respuesta.replaceChildren(bien ? "✓ ¡Correcto!" : "✗ No es correcto.", el("span", { class: "explica" }, preg().ex));
     pintarPuntos(); botones();
+    if (preg().final) Q.tablero.ponerPosicion(preg().final, { animar: false, sonido: false });
   }
 
   function opcion(b, bien) {
@@ -144,6 +155,7 @@
     try { if (promocion !== null) m = Q.juego.move({ from: de, to: a, promotion: promocion }); } catch (e) { m = null; }
     if (!m) { Q.ocupado = false; Q.tablero.recolocar(); return; }
     const bien = vale(p, m, Q.juego);
+    Q.tablero.setFlechas([], []);
     Q.tablero.marcarUltima(m.from, m.to);
     await Q.tablero.ponerPosicion(Q.juego.fen(), { pista: { de: m.from, a: m.to, promocion: m.promotion || null } });
     if (!Q || Q.clave !== clave) return;
@@ -153,11 +165,24 @@
       Q.tablero.marcarUltima(null, null);
       await Q.tablero.ponerPosicion(p.fen, { animar: false, sonido: false });
       if (!Q || Q.clave !== clave) return;
-      const g = Reglas.crearJuego(p.fen, { skipValidation: true });
-      const s = g.moves({ verbose: true }).find(x => (!p.pieza || x.piece.toUpperCase() === p.pieza) && vale(p, x, Reglas.crearJuego(x.after, { skipValidation: true })));
-      if (s) Q.tablero.setFlechas([{ de: s.from, a: s.to, color: "verde" }], []);
+      ensenar(p);
     }
     resolver(bien);
+  }
+  // La jugada buena, con una flecha
+  function ensenar(p) {
+    const s = Reglas.crearJuego(p.fen, { skipValidation: true }).moves({ verbose: true })
+      .find(x => (!p.pieza || x.piece.toUpperCase() === p.pieza) && vale(p, x, Reglas.crearJuego(x.after, { skipValidation: true })));
+    if (s) Q.tablero.setFlechas([{ de: s.from, a: s.to, color: "verde" }], []);
+  }
+  /* Llevar la pieza a donde no puede ir también es una respuesta, y no vale. Tocar otra pieza propia no cuenta: suele ser un cambio de pieza. */
+  function noPuede(de, a) {
+    if (!a || a === de || Q.ocupado || Q.hecho || Q.tipo !== "jugada") return;
+    const propia = Q.juego.get(a);
+    if (propia && propia.color === "w") return;
+    Sonido.tocar("error");
+    ensenar(preg());
+    resolver(false);
   }
 
   async function siguiente() {

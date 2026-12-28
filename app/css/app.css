@@ -447,12 +447,13 @@ body.barra-oculta .juego.extremos .extremo:first-child, body.barra-oculta .juego
   background: #f2c14e; color: #1b1b1b; font-size: .72em; font-weight: 800; pointer-events: auto; white-space: nowrap;
   box-shadow: 0 0 0 3px rgba(242, 193, 78, .35); animation: profe-latido 2s ease-in-out infinite; }
 #marca-profesor[hidden], #marca-desarrollo[hidden] { display: none; }
+#marca-desarrollo .corto { display: none; }
 #marca-desarrollo { background: #e3d3ff; animation: none; box-shadow: none; }
 #marca-profesor .sesion-tiempo { font-variant-numeric: tabular-nums; opacity: .7; min-width: 2.6em; }
 #marca-profesor button, #marca-desarrollo button { border: none; border-radius: 999px; background: #1b1b1b; color: #fff; font-weight: 700; font-size: 1em; padding: 6px 14px; cursor: pointer; min-height: 34px; }
 @keyframes profe-latido { 50% { box-shadow: 0 0 0 7px rgba(242, 193, 78, .15); } }
 body.sesion-profesor #marca { background: linear-gradient(135deg, #1d4f8c, #8a5a00); }
-@media (max-width: 760px) { #marca-profesor > span:first-child, #marca-desarrollo .largo { display: none; } #marca-profesor, #marca-desarrollo { margin-left: 2px; padding-left: 6px; gap: 4px; } #marca-desarrollo button { padding: 6px 8px; } }
+@media (max-width: 760px) { #marca-profesor > span:first-child, #marca-desarrollo .largo { display: none; } #marca-profesor, #marca-desarrollo { margin-left: 2px; padding-left: 6px; gap: 4px; } #marca-desarrollo button { padding: 4px 9px; min-height: 28px; } #marca-desarrollo .corto { display: inline; } #marca-desarrollo { padding: 3px 3px 3px 6px; } }
 @media (prefers-reduced-motion: reduce) { #marca-profesor { animation: none; } }
 .aviso-fabrica { border-color: var(--aviso); background: #fff7ea; color: #1f2328; }
 

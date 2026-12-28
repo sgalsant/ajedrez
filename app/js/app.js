@@ -7,7 +7,7 @@
   const MESA = /^[12]$/.test(PARAMS.get("mesa") || "") ? PARAMS.get("mesa") : null;   // mitad de la pantalla de dos tableros
   /* Partes sin validar: al tocarlas en «Aprender» se pide la clave de desarrollo. Para abrir una a todo el mundo, quitarla de aquí.
      A cada una, las pantallas que la forman. */
-  const EN_PRUEBAS = { quiz: ["quiz", "quizJugar", "quizFin"], aperturas: ["aperturas", "apertura"] };
+  const EN_PRUEBAS = { aperturas: ["aperturas", "apertura"] };
   const DESARROLLO_MS = 15 * 60000;   // sin tocar la pantalla
   const COMPROBAR = "https://ajedrez.sgalsant.workers.dev/api/desarrollo";
   let actual = null;
@@ -18,7 +18,6 @@
     actual: () => actual,
 
     mesa: MESA,
-    get quizActivo() { return App.disponible("quiz"); },
     /* ¿Pantalla suficientemente grande para dos tableros? (el navegador no conoce las pulgadas:
        se usa la resolución, como en el diseño de gran pantalla) */
     caben2: () => window.innerWidth >= 1600 && window.innerHeight >= 880 && window.innerWidth > window.innerHeight,
@@ -49,7 +48,7 @@
         el("button", { onclick: ev => { ev.stopPropagation(); App.cerrarSesion(); UI.aviso("Has salido del modo docente"); } }, "Salir")));
       document.getElementById("marca").append(el("span", { id: "marca-desarrollo", hidden: true },
         el("span", {}, ["🛠", el("span", { class: "largo" }, " En pruebas")]),
-        el("button", { onclick: ev => { ev.stopPropagation(); App.salirDesarrollo(); UI.aviso("Has salido del acceso de desarrollo"); } }, "Salir")));
+        el("button", { onclick: ev => { ev.stopPropagation(); App.salirDesarrollo(); UI.aviso("Has salido del acceso de desarrollo"); }, "aria-label": "Salir del acceso de desarrollo" }, [el("span", { class: "largo" }, "Salir"), el("span", { class: "corto" }, "✕")])));
       window.addEventListener("resize", () => this.aplicarDiseno());
       this.vigilarInactividad();
       Servidor.iniciar();
@@ -385,7 +384,7 @@
           : tarjeta("⏯", "Continuar partida", "Ninguna en pausa", "#b36a00", null, "deshabilitada"),
         tarjeta("🧩", "Problemas", "Resuelve en solitario o en duelo", "#2e8b57", () => App.ir("problemas"), "problemas"),
         tarjeta("🏁", "Torneo", "Próximamente", "#b5473a", null, "deshabilitada"),
-        tarjeta("🎓", "Aprender", App.quizActivo ? "Tutorial, quiz y partidas históricas" : "Tutorial y partidas históricas", "#2a8c8c", () => App.ir("aprender"), "aprender"),
+        tarjeta("🎓", "Aprender", "Tutorial, quiz y partidas históricas", "#2a8c8c", () => App.ir("aprender"), "aprender"),
         ofrecer2 ? tarjeta("◫", "Dos tableros", "Dos partidas a la vez", "#0f6e74", async () => {
           await Store.guardarAjustes({ modoDos: true }); location.href = "dos.html"; }, "dos") : null,
         MESA ? tarjeta("▣", "Un solo tablero", "Volver a toda la pantalla", "#0f6e74", () => parent.postMessage({ ajedrez: "uno" }, "*"), "dos") : null,

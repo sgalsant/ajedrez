@@ -49,7 +49,7 @@
         el("button", { onclick: ev => { ev.stopPropagation(); App.cerrarSesion(); UI.aviso("Has salido del modo docente"); } }, "Salir")));
       document.getElementById("marca").append(el("span", { id: "marca-desarrollo", hidden: true },
         el("span", {}, ["🛠", el("span", { class: "largo" }, " En pruebas")]),
-        el("button", { onclick: ev => { ev.stopPropagation(); App.salirDesarrollo(); UI.aviso("Has salido del acceso de desarrollo"); } }, "Salir")));
+        el("button", { onclick: ev => { ev.stopPropagation(); App.salirDesarrollo(); UI.aviso("Has salido del acceso de desarrollo"); }, "aria-label": "Salir del acceso de desarrollo" }, [el("span", { class: "largo" }, "Salir"), el("span", { class: "corto" }, "✕")])));
       window.addEventListener("resize", () => this.aplicarDiseno());
       this.vigilarInactividad();
       Servidor.iniciar();

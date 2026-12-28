@@ -83,7 +83,7 @@
     Q.opciones.classList.remove("respondida");
     Q.opciones.classList.toggle("cortas", ops.every(([t]) => t.length < 14));
     Q.tablero.limpiarEfectos(); Q.tablero.deseleccionar();
-    Q.tablero.setFlechas([], p.marca ? [{ sq: p.marca, color: "verde" }] : []);
+    Q.tablero.setFlechas([], (p.marca || "").split(" ").filter(Boolean).map(sq => ({ sq, color: "verde" })));
     Q.tablero.marcarUltima(null, null); Q.tablero.marcarJaque(null);
     botones();
     await Q.tablero.ponerPosicion(p.fen, { animar: false, sonido: false });
@@ -106,6 +106,7 @@
     Q.respuesta.className = "respuesta-leccion " + (bien ? "bien" : "mal");
     Q.respuesta.replaceChildren(bien ? "✓ ¡Correcto!" : "✗ No es correcto.", el("span", { class: "explica" }, preg().ex));
     pintarPuntos(); botones();
+    if (preg().final) Q.tablero.ponerPosicion(preg().final, { animar: false, sonido: false });
   }
 
   function opcion(b, bien) {

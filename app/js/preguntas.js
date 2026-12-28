@@ -3,6 +3,7 @@
  *   vf       verdadero (true) o falso (false)
  *   toca     casillas que hay que tocar · mueve: todas las casillas a las que puede ir la pieza de esa casilla · azar: una casilla cualquiera
  *   jugada   jugadas correctas · cond: "jaque" o "mate" · pieza: única pieza que se puede mover
+ * marca: casillas resaltadas desde el principio, separadas por espacios · final: posición que se enseña al responder
  * ex: explicación que se muestra al responder. */
 (function () {
   const VACIO = "8/8/8/8/8/8/8/8 w - - 0 1", INICIO = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
@@ -10,8 +11,8 @@
   window.PREGUNTAS = [
     { l: "tablero", fen: VACIO, azar: true, ex: "La letra indica la columna y el número, la fila." },
     { l: "tablero", fen: VACIO, marca: "g5", t: "¿Cómo se llama la casilla marcada?", op: ["g5", "f5", "g4", "h6"], ex: "Está en la columna g y la fila 5." },
-    { l: "tablero", fen: INICIO, t: "La casilla de abajo a tu derecha tiene que ser clara.", vf: true, ex: "Si es oscura, el tablero está mal colocado." },
-    { l: "tablero", fen: "rnb1kbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w - - 0 1", t: "Falta la dama negra. ¿En qué casilla empieza?", op: ["d8", "e8", "c8", "d7"], ex: "Cada dama empieza en una casilla de su color: la negra, en d8, que es oscura." },
+    { l: "tablero", fen: INICIO, marca: "h1 a8", t: "La casilla que cada bando tiene abajo a su derecha debe ser clara.", vf: true, ex: "Para las blancas es h1 y para las negras, a8. Si son oscuras, el tablero está mal colocado." },
+    { l: "tablero", fen: "rnb2bnr/pppppppp/8/8/8/8/PPPPPPPP/RNB2BNR w - - 0 1", t: "Faltan los reyes y las damas. Toca la casilla donde empieza la dama negra.", toca: ["d8"], final: INICIO, ex: "Cada dama empieza en una casilla de su color: la negra, en d8, que es oscura." },
     { l: "tablero", fen: VACIO, t: "¿Cuántas casillas tiene el tablero?", op: ["64", "32", "48", "100"], ex: "Son 8 columnas por 8 filas: 64 casillas." },
 
     { l: "torre", fen: f("8/8/8/8/3R4/8/8/8"), t: "¿Cómo se mueve la torre?", op: ["En línea recta", "En diagonal", "En forma de L", "Una sola casilla"], ex: "Va hacia delante, hacia atrás y a los lados, tantas casillas como quiera." },
@@ -23,7 +24,7 @@
     { l: "alfil", fen: f("8/8/8/8/8/8/3P4/2B5"), t: "Toca todas las casillas a las que puede ir el alfil.", mueve: "c1", ex: "Va en diagonal y el peón le cierra el otro lado." },
     { l: "alfil", fen: f("8/8/8/8/8/8/8/2B5"), t: "Este alfil está en una casilla oscura. En otra jugada puede acabar en una clara.", vf: false, ex: "Un alfil se mueve siempre por casillas del mismo color." },
     { l: "alfil", fen: f("8/3r2n1/8/8/3B1p2/8/8/8"), t: "Toca la pieza negra que puede capturar el alfil.", toca: ["g7"], ex: "El caballo está en su diagonal. La torre y el peón están en línea recta." },
-    { l: "alfil", fen: INICIO, t: "¿Cuántos alfiles tiene cada bando al empezar?", op: ["Dos", "Uno", "Cuatro", "Ocho"], ex: "Uno va por las casillas claras y el otro por las oscuras." },
+    { l: "alfil", fen: VACIO, t: "¿Cuántos alfiles tiene cada bando al empezar?", op: ["Dos", "Uno", "Cuatro", "Ocho"], ex: "Uno va por las casillas claras y el otro por las oscuras." },
     { l: "alfil", fen: f("8/8/5n2/1r6/8/8/8/5B2"), t: "Captura una pieza negra con el alfil.", jugada: ["f1b5"], ex: "La torre está en su diagonal; el caballo, en su columna." },
 
     { l: "dama", fen: f("8/8/8/8/3Q4/8/8/8"), t: "¿Qué dos piezas une la dama en sus movimientos?", op: ["La torre y el alfil", "La torre y el caballo", "El alfil y el caballo", "El rey y el peón"], ex: "Se mueve en línea recta y en diagonal, tantas casillas como quiera." },

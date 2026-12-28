@@ -192,7 +192,7 @@
     /* Crea la estructura común de una pantalla: barra con título, botón de volver y acciones. */
     pantalla(raiz, titulo, { volver = "inicio", acciones = [] } = {}) {
       const barra = el("div", { class: "barra" },
-        volver ? el("button", { class: "btn peq", onclick: () => App.ir(volver) }, "← Volver") : null,
+        volver ? el("button", { class: "btn peq volver", onclick: () => App.ir(volver) }, "← Volver") : null,
         el("h1", {}, titulo),
         el("div", { class: "acciones" }, acciones),
         App.puedeCompleta() && !MESA ? el("button", { class: "btn peq boton-completa", title: "Pantalla completa (sin la barra del navegador)", onclick: () => App.alternarCompleta(), html: App.iconoCompleta() }) : null,

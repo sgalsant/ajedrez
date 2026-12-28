@@ -1,9 +1,9 @@
 /* Generado por generar-sw.py: permite usar la aplicación sin conexión. */
-const CACHE = "ajedrez-2952b85734";
+const CACHE = "ajedrez-2de3a935b4";
 /* Cada archivo con su huella (SHA-256 abreviado) */
 const ARCHIVOS = {
 "./": "dd93f0b2c3c78f6a",
-"css/app.css": "91745b386d748ee0",
+"css/app.css": "33238c626d798233",
 "css/duelo.css": "1792028da9f4e2a8",
 "css/gran.css": "07cd4cd938ed4630",
 "dos.html": "dceddb199518f2f6",
@@ -46,7 +46,7 @@ const ARCHIVOS = {
 "js/aperturas-datos.js": "b91e4c892955b864",
 "js/aperturas-problemas.js": "c726d5250793fc20",
 "js/aperturas.js": "f76922be16210760",
-"js/app.js": "7a0c0f22bf0c3bc0",
+"js/app.js": "84b8f655f19177dd",
 "js/aprender.js": "3ced7af74c722ae1",
 "js/arbol.js": "8a330a1be4358ed4",
 "js/catalogo.js": "1cd2f887a454eab4",

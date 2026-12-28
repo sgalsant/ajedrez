@@ -19,7 +19,7 @@
     { l: "torre", fen: f("8/8/8/8/8/P7/8/R2B4"), t: "Toca todas las casillas a las que puede ir la torre.", mueve: "a1", ex: "Sus propias piezas le cortan el paso." },
     { l: "torre", fen: f("8/3b2n1/8/8/3R4/8/1p6/8"), t: "Toca la pieza negra que puede capturar la torre.", toca: ["d7"], ex: "El alfil está en su misma columna. Las otras dos piezas están en diagonal." },
     { l: "torre", fen: f("8/8/8/8/8/8/P7/R7"), t: "La torre puede saltar por encima de otras piezas.", vf: false, ex: "Solo el caballo puede saltar." },
-    { l: "torre", fen: f("4q3/8/4P3/8/b3R3/8/8/8"), t: "Captura una pieza negra con la torre.", jugada: ["e4a4"], pieza: "R", ex: "El alfil está en su misma fila. A la dama no se llega, porque el peón está en medio." },
+    { l: "torre", fen: f("4q3/8/4P1p1/8/b1n1R3/8/8/8"), t: "Captura una pieza negra con la torre.", jugada: ["e4c4"], pieza: "R", ex: "El caballo está en su misma fila. No llega al alfil ni a la dama, porque no puede saltar, ni al peón negro, que está en diagonal." },
 
     { l: "alfil", fen: f("8/8/8/8/8/8/3P4/2B5"), t: "Toca todas las casillas a las que puede ir el alfil.", mueve: "c1", ex: "Va en diagonal y el peón le cierra el otro lado." },
     { l: "alfil", fen: f("8/8/8/8/8/8/8/2B5"), t: "Este alfil está en una casilla oscura. En otra jugada puede acabar en una clara.", vf: false, ex: "Un alfil se mueve siempre por casillas del mismo color." },

@@ -38,6 +38,7 @@
         alMover: () => {},           // (de, a)
         alTocarCasilla: null,        // (casilla) => true si consume el toque
         alDibujar: null,             // (de, a)
+        ayudas: true,                // false: no se señalan las casillas a las que puede ir la pieza tocada
         arrastrar: true,             // false: solo se mueve con dos toques (pieza y destino)
         sonido: true
       }, opciones);
@@ -391,7 +392,7 @@
       (this.estrellas || []).forEach(sq => (poner(sq, "estrella").textContent = "★"));
       if (this.seleccion) {
         poner(this.seleccion.sq, "seleccion");
-        (this.seleccion.destinos || []).forEach(d => poner(d.a, d.enroque960 ? "anillo enroque" : d.captura ? "anillo" : "punto"));
+        if (this.op.ayudas) (this.seleccion.destinos || []).forEach(d => poner(d.a, d.enroque960 ? "anillo enroque" : d.captura ? "anillo" : "punto"));
       }
     }
 

@@ -229,7 +229,9 @@ El mismo código sirve para los dos sitios, desde la carpeta `app/` del reposito
 - **GitHub Pages:** ignora `_headers`; si se activa WebAssembly, Stockfish usa un hilo.
 - **Cloudflare (Workers, archivos estáticos):** proyecto `ajedrez` conectado al repositorio, sin orden de compilación y con `npx wrangler deploy`; `wrangler.jsonc`, en la raíz del repositorio, indica la carpeta. Aplica `_headers` (COOP y COEP); si se activa WebAssembly, Stockfish usa varios hilos.
 
-La presentación y su código QR (`img/presentacion/qr.svg`) llevan a la de Cloudflare, https://ajedrez.sgalsant.workers.dev/. La de GitHub, https://sgalsant.github.io/ajedrez/, se mantiene para quien ya la usa.
+El **código QR con forma de tablero** (`img/qr-tablero.svg`) está en el inicio (panel lateral en gran pantalla, enlace del pie en las demás) y en la portada (gran pantalla en horizontal). Lo genera `python3 generar-qr.py`; solo hay que repetirlo si cambia la dirección.
+
+Ese código, la presentación y su código QR (`img/presentacion/qr.svg`) llevan a la de Cloudflare, https://ajedrez.sgalsant.workers.dev/. La de GitHub, https://sgalsant.github.io/ajedrez/, se mantiene para quien ya la usa.
 
 Antes de publicar hay que ejecutar `python3 generar-sw.py`. `sw.js` lleva la huella de cada archivo: una pantalla solo instala la versión nueva si todos coinciden (recién publicada, Cloudflare puede repartir un rato archivos de la anterior); si no, sigue con la que tenía y lo intenta al abrir otra vez. Cada dirección guarda sus propias partidas.
 

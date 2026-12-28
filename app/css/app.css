@@ -905,3 +905,11 @@ body.gran .diagnostico pre { background: rgba(255,255,255,.06); color: #fff; fon
 
 /* En móvil y tableta, los botones de la cabecera se encogen (y se desplazan) en vez de ensanchar la página */
 @media (max-width: 900px) { .barra .acciones { flex: 0 1 auto; min-width: 0; max-width: none; } .barra .acciones .btn { flex: none; } }
+
+/* ---------- Código QR con forma de tablero ---------- */
+.qr-tablero { display: block; aspect-ratio: 1; }
+.modal-qr { text-align: center; } .modal-qr .qr-tablero { width: min(100vh - 330px, 78vw, 620px); min-width: 150px; max-width: 100%; margin: 0 auto 12px; }
+.modal-qr p { margin: 6px 0; } .modal-qr .url-qr { font-weight: 800; font-size: 1.15em; overflow-wrap: anywhere; }
+@media (max-width: 760px) { .enlace-qr { display: block; font-size: 0; margin-top: 8px; } }
+@media (orientation: landscape) and (max-height: 500px) { .modal-qr .modal-cuerpo > div { display: grid; grid-template-columns: auto 1fr; column-gap: 20px; align-content: center; } .modal-qr .qr-tablero { width: calc(100vh - 190px); margin: 0; grid-row: 1 / span 4; } }
+.pres-qr { display: none; }

@@ -332,6 +332,15 @@
       document.documentElement.style.setProperty("--ancho-marca", document.getElementById("marca").offsetWidth + "px");
     },
 
+    /* Código QR de la aplicación, con forma de tablero (img/qr-tablero.svg; lo genera generar-qr.py). Lleva siempre a la dirección de Cloudflare. */
+    imagenQR: () => el("img", { class: "qr-tablero", src: "img/qr-tablero.svg", alt: "Código QR de la aplicación, con forma de tablero de ajedrez" }),
+    verQR() {
+      return UI.modal({ titulo: "📱 Ajedrez en tu móvil", clase: "modal-qr", contenido: el("div", {}, App.imagenQR(),
+        el("p", {}, "Apunta con la cámara del móvil y toca el enlace."), el("p", { class: "url-qr" }, "ajedrez.sgalsant.workers.dev"),
+        el("p", { class: "nota" }, "No hay que registrarse. Las partidas se guardan en cada dispositivo.")),
+        botones: [{ texto: "Cerrar", valor: null, clase: "prim" }] });
+    },
+
     vigilarInactividad() {
       let t;
       const reiniciar = () => {
@@ -392,11 +401,14 @@
           el("div", {}, el("b", {}, semana), el("span", {}, "esta semana")),
           el("div", {}, el("b", {}, new Set(Store.todos("problemas").filter(r => r.resueltos).map(r => r.problema)).size), el("span", {}, "problemas resueltos"))),
         App.instalable() ? el("button", { class: "caja instalar-panel", onclick: () => App.instalar() },
-          el("b", {}, "⬇ Instalar la aplicación"), el("span", {}, "Icono en el escritorio, a pantalla completa y sin internet")) : null);
+          el("b", {}, "⬇ Instalar la aplicación"), el("span", {}, "Icono en el escritorio, a pantalla completa y sin internet")) : null,
+        MESA ? null : el("button", { class: "caja qr-panel", onclick: () => App.verQR() }, App.imagenQR(),
+          el("span", { class: "datos" }, el("b", {}, "📱 En tu móvil"), el("span", {}, "Escanea el tablero con la cámara. Toca para verlo más grande."))));
       cuerpo.append(el("div", { class: "inicio-envoltura" }, portada, rejilla, panel),
         el("div", { class: "pie" }, Store.ajustes().nombrePantalla ? [el("span", { class: "ubicacion" }, "📍 " + Store.ajustes().nombrePantalla), " · "] : null,
           el("button", { onclick: () => App.ir("creditos") }, "Créditos y licencias"), " · ",
           el("button", { onclick: () => { location.href = "presentacion.html"; } }, "Presentación de la aplicación"),
+          el("span", { class: "enlace-qr" }, " · ", el("button", { onclick: () => App.verQR() }, "📱 Código QR")),
           App.instalable() ? el("div", {}, el("button", { class: "boton-instalar", onclick: () => App.instalar() }, "⬇ Instalar la aplicación en este equipo")) : null));
     }
   };

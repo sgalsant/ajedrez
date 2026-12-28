@@ -579,3 +579,25 @@ body.mitad .juego.apertura { gap: calc(10 * var(--u)); } body.mitad .juego.apert
 body.mitad .juego.apertura .jugadas { display: none; }
 body.mitad .chips-apertura .salto { flex: 1; } body.mitad .chips-apertura { flex-wrap: nowrap; } body.mitad .chips-apertura .chip { padding: calc(8 * var(--u)) calc(12 * var(--u)); white-space: nowrap; }
 body.mitad .juego.apertura .respuesta-leccion:empty { display: none; } body.mitad .juego.apertura .globo { padding-block: calc(16 * var(--u)); }
+/* Código QR: en el panel lateral del inicio y en la esquina de la portada (solo pantallas grandes en horizontal) */
+.panel-inicio .qr-panel { display: flex; align-items: center; gap: calc(28 * var(--u)); text-align: left; color: #fff; cursor: pointer; font: inherit; }
+.panel-inicio .qr-panel .qr-tablero { width: calc(300 * var(--u)); flex: none; }
+.panel-inicio .qr-panel .datos { display: flex; flex-direction: column; gap: calc(12 * var(--u)); }
+.panel-inicio .qr-panel b { font-size: calc(32 * var(--u)); line-height: 1.15; } .panel-inicio .qr-panel .datos span { font-size: calc(22 * var(--u)); opacity: .85; line-height: 1.35; }
+body.gran:not(.mitad) .enlace-qr { display: none; }   /* ya está en el panel */
+body.gran .modal-qr .qr-tablero { width: calc(590 * var(--u)); } body.mitad .modal-qr .qr-tablero { width: calc(540 * var(--u)); }
+@media (orientation: landscape) {
+  body.gran:not(.mitad) .pres-qr { display: flex; align-items: center; gap: calc(22 * var(--u)); position: absolute; right: calc(40 * var(--u)); bottom: calc(24 * var(--u));
+    font-size: calc(28 * var(--u)); font-weight: 700; line-height: 1.2; text-align: right; color: rgba(255, 255, 255, .9); }
+  body.gran:not(.mitad) .pres-qr .qr-tablero { width: calc(210 * var(--u)); }
+  /* Debajo del tablero de la portada: a la derecha, el código; a su izquierda, el rótulo o el nombre de la partida */
+  body.gran:not(.mitad) .pres-qr > span { transition: opacity .5s; }
+  body.gran:not(.mitad) .presentacion:has(.pres-nombre.visible) .pres-qr > span { opacity: 0; }
+  body.gran:not(.mitad) .pres-columna-tablero { padding-bottom: calc(110 * var(--u)); }
+  body.gran:not(.mitad) .pres-tablero { width: calc(660 * var(--u)); }
+  body.gran:not(.mitad) .pres-nombre { position: absolute; right: calc(275 * var(--u)); bottom: calc(24 * var(--u)); width: calc(500 * var(--u)); min-height: calc(210 * var(--u));
+    display: flex; flex-direction: column; justify-content: center; text-align: right; }
+  body.gran:not(.mitad) .pres-nombre b { font-size: calc(33 * var(--u)); line-height: 1.15; } body.gran:not(.mitad) .pres-nombre span { font-size: calc(23 * var(--u)); }
+  body.gran:not(.mitad) .pres-llamada { left: calc(510 * var(--u)); }
+  body.gran:not(.mitad) .pres-texto { padding-bottom: calc(40 * var(--u)); gap: calc(18 * var(--u)); } body.gran:not(.mitad) .pres-puntos { gap: calc(12 * var(--u)); }
+}

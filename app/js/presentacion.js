@@ -30,7 +30,8 @@
               el("li", {}, el("span", {}, "✎"), el("div", {}, el("b", {}, "Aprende y explica"), " jugadas moviendo las piezas, con flechas y casillas de colores."))),
             jugadas ? el("p", { class: "pres-dato" }, `Ya se han jugado ${jugadas} ${jugadas === 1 ? "partida" : "partidas"} en esta pantalla.`) : null),
           el("div", { class: "pres-columna-tablero" }, zona, el("div", { class: "pres-nombre", "aria-live": "polite" }))),
-        el("div", { class: "pres-llamada" }, el("span", {}, "👆"), " Toca la pantalla para empezar"));
+        el("div", { class: "pres-llamada" }, el("span", {}, "👆"), " Toca la pantalla para empezar"),
+        el("div", { class: "pres-qr" }, el("span", {}, "También", el("br"), "en tu móvil"), App.imagenQR()));
       raiz.append(cont);
       P = { tablero: new Tablero(zona, { config }), vivo: true, tiempo: UI.temporizadores(), nombre: cont.querySelector(".pres-nombre"), ultima: -1 };
       // En pantallas en vertical el tablero va debajo de los textos: se ajusta al hueco que queda hasta el botón

@@ -914,3 +914,7 @@ body.gran .diagnostico pre { background: rgba(255,255,255,.06); color: #fff; fon
 @media (max-width: 760px) { .enlace-qr { display: block; font-size: 0; margin-top: 8px; } }
 @media (orientation: landscape) and (max-height: 500px) { .modal-qr .modal-cuerpo > div { display: grid; grid-template-columns: auto 1fr; column-gap: 20px; align-content: center; } .modal-qr .qr-tablero { width: calc(100vh - 190px); margin: 0; grid-row: 1 / span 4; } }
 .pres-qr { display: none; }
+
+/* «← Volver»: algo más visible que el resto de botones de la barra, sin competir con la acción principal */
+.barra .btn.volver { flex: none; white-space: nowrap; background: #dce8f7; border-color: var(--acento-2); color: #163f70; font-weight: 700; }
+body.gran .barra .btn.volver { background: rgba(110, 170, 245, .26); border-color: #7fb2f0; color: #fff; }

@@ -5,52 +5,53 @@
  *   jugada   jugadas correctas · cond: "jaque" o "mate" · pieza: única pieza que se puede mover
  * marca: casillas resaltadas desde el principio, separadas por espacios · final: posición que se enseña al responder
  * antes y previa: posición anterior y jugada del rival, que se ve al empezar y queda señalada con una flecha
+ * En todos los tableros están los dos reyes, también en el de «final» y en el de «antes».
  * ex: explicación que se muestra al responder. */
 (function () {
-  const VACIO = "8/8/8/8/8/8/8/8 w - - 0 1", INICIO = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+  const REYES = "4k3/8/8/8/8/8/8/4K3 w - - 0 1", INICIO = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
   const f = x => x + " w - - 0 1";
   window.PREGUNTAS = [
-    { l: "tablero", fen: VACIO, azar: true, ex: "La letra indica la columna y el número, la fila." },
-    { l: "tablero", fen: VACIO, marca: "g5", t: "¿Cómo se llama la casilla marcada?", op: ["g5", "f5", "g4", "h6"], ex: "Está en la columna g y la fila 5." },
+    { l: "tablero", fen: REYES, azar: true, ex: "La letra indica la columna y el número, la fila." },
+    { l: "tablero", fen: REYES, marca: "g5", t: "¿Cómo se llama la casilla marcada?", op: ["g5", "f5", "g4", "h6"], ex: "Está en la columna g y la fila 5." },
     { l: "tablero", fen: INICIO, marca: "h1 a8", t: "La casilla que cada bando tiene abajo a su derecha debe ser clara.", vf: true, ex: "Para las blancas es h1 y para las negras, a8. Si son oscuras, el tablero está mal colocado." },
-    { l: "tablero", fen: "rnb2bnr/pppppppp/8/8/8/8/PPPPPPPP/RNB2BNR w - - 0 1", t: "Faltan los reyes y las damas. Toca la casilla donde empieza la dama negra.", toca: ["d8"], final: INICIO, ex: "Cada dama empieza en una casilla de su color: la negra, en d8, que es oscura." },
-    { l: "tablero", fen: VACIO, t: "¿Cuántas casillas tiene el tablero?", op: ["64", "32", "48", "100"], ex: "Son 8 columnas por 8 filas: 64 casillas." },
+    { l: "tablero", fen: "4k3/pppppppp/8/8/8/8/PPPPPPPP/4K3 w - - 0 1", t: "Solo están los reyes y los peones. Toca la casilla donde empieza la dama negra.", toca: ["d8"], final: INICIO, ex: "Cada dama empieza junto a su rey, en una casilla de su color: la negra, en d8, que es oscura." },
+    { l: "tablero", fen: REYES, t: "¿Cuántas casillas tiene el tablero?", op: ["64", "32", "48", "100"], ex: "Son 8 columnas por 8 filas: 64 casillas." },
 
-    { l: "torre", fen: f("8/8/8/8/3R4/8/8/8"), t: "¿Cómo se mueve la torre?", op: ["En línea recta", "En diagonal", "En forma de L", "Una sola casilla"], ex: "Va hacia delante, hacia atrás y a los lados, tantas casillas como quiera." },
-    { l: "torre", fen: f("8/8/8/8/8/P7/8/R2B4"), t: "Toca todas las casillas a las que puede ir la torre.", mueve: "a1", ex: "Sus propias piezas le cortan el paso." },
-    { l: "torre", fen: f("8/3b2n1/8/8/3R4/8/1p6/8"), t: "Toca la pieza negra que puede capturar la torre.", toca: ["d7"], ex: "El alfil está en su misma columna. Las otras dos piezas están en diagonal." },
-    { l: "torre", fen: f("8/8/8/8/8/8/P7/R7"), t: "La torre puede saltar por encima de otras piezas.", vf: false, ex: "Solo el caballo puede saltar." },
-    { l: "torre", fen: f("4q3/8/4P1p1/8/b1n1R3/8/8/8"), t: "Captura una pieza negra con la torre.", jugada: ["e4c4"], pieza: "R", ex: "El caballo está en su misma fila. No llega al alfil ni a la dama, porque no puede saltar, ni al peón negro, que está en diagonal." },
+    { l: "torre", fen: f("6k1/8/8/8/3R4/8/8/6K1"), t: "¿Cómo se mueve la torre?", op: ["En línea recta", "En diagonal", "En forma de L", "Una sola casilla"], ex: "Va hacia delante, hacia atrás y a los lados, tantas casillas como quiera." },
+    { l: "torre", fen: f("6k1/8/8/8/8/P7/8/R2B2K1"), t: "Toca todas las casillas a las que puede ir la torre.", mueve: "a1", ex: "Sus propias piezas le cortan el paso." },
+    { l: "torre", fen: f("1k6/3b2n1/8/8/3R4/8/1p6/6K1"), t: "Toca la pieza negra que puede capturar la torre.", toca: ["d7"], ex: "El alfil está en su misma columna. El caballo y el peón están en diagonal." },
+    { l: "torre", fen: f("6k1/8/8/8/8/8/P7/R5K1"), t: "La torre puede saltar por encima de otras piezas.", vf: false, ex: "Solo el caballo puede saltar." },
+    { l: "torre", fen: f("4q1k1/8/4P1p1/8/b1n1R3/8/8/6K1"), t: "Captura una pieza negra con la torre.", jugada: ["e4c4"], pieza: "R", ex: "El caballo está en su misma fila. No llega al alfil ni a la dama, porque no puede saltar, ni al peón negro, que está en diagonal." },
 
-    { l: "alfil", fen: f("8/8/8/8/8/8/3P4/2B5"), t: "Toca todas las casillas a las que puede ir el alfil.", mueve: "c1", ex: "Va en diagonal y el peón le cierra el otro lado." },
-    { l: "alfil", fen: f("8/8/8/8/8/8/8/2B5"), t: "Este alfil está en una casilla oscura. En otra jugada puede acabar en una clara.", vf: false, ex: "Un alfil se mueve siempre por casillas del mismo color." },
-    { l: "alfil", fen: f("8/3r2n1/8/8/3B1p2/8/8/8"), t: "Toca la pieza negra que puede capturar el alfil.", toca: ["g7"], ex: "El caballo está en su diagonal. La torre y el peón están en línea recta." },
-    { l: "alfil", fen: VACIO, t: "¿Cuántos alfiles tiene cada bando al empezar?", op: ["Dos", "Uno", "Cuatro", "Ocho"], ex: "Uno va por las casillas claras y el otro por las oscuras." },
-    { l: "alfil", fen: f("8/8/5n2/1r6/8/8/8/5B2"), t: "Captura una pieza negra con el alfil.", jugada: ["f1b5"], ex: "La torre está en su diagonal; el caballo, en su columna." },
+    { l: "alfil", fen: f("6k1/8/8/8/8/8/3P4/2B3K1"), t: "Toca todas las casillas a las que puede ir el alfil.", mueve: "c1", ex: "Va en diagonal y el peón le cierra el otro lado." },
+    { l: "alfil", fen: f("6k1/8/8/8/8/8/8/2B3K1"), t: "Este alfil está en una casilla oscura. En otra jugada puede acabar en una clara.", vf: false, ex: "Un alfil se mueve siempre por casillas del mismo color." },
+    { l: "alfil", fen: f("1k6/3r2n1/8/8/3B1p2/8/8/1K6"), t: "Toca la pieza negra que puede capturar el alfil.", toca: ["g7"], ex: "El caballo está en su diagonal. La torre y el peón están en línea recta." },
+    { l: "alfil", fen: REYES, t: "¿Cuántos alfiles tiene cada bando al empezar?", op: ["Dos", "Uno", "Cuatro", "Ocho"], ex: "Uno va por las casillas claras y el otro por las oscuras." },
+    { l: "alfil", fen: f("6k1/8/5n2/1r6/8/8/8/5BK1"), t: "Captura una pieza negra con el alfil.", jugada: ["f1b5"], ex: "La torre está en su diagonal; el caballo, en su columna." },
 
-    { l: "dama", fen: f("8/8/8/8/3Q4/8/8/8"), t: "¿Qué dos piezas une la dama en sus movimientos?", op: ["La torre y el alfil", "La torre y el caballo", "El alfil y el caballo", "El rey y el peón"], ex: "Se mueve en línea recta y en diagonal, tantas casillas como quiera." },
-    { l: "dama", fen: f("8/8/8/8/3Q4/8/8/8"), t: "La dama también puede saltar como el caballo.", vf: false, ex: "Es la más poderosa, pero no salta ni se mueve en L." },
-    { l: "dama", fen: f("8/3n2b1/4r3/8/3Q4/8/2p5/8"), t: "Toca las piezas negras que puede capturar la dama.", toca: ["d7", "g7"], ex: "Una está en su columna y la otra en su diagonal." },
+    { l: "dama", fen: f("6k1/8/8/8/3Q4/8/8/1K6"), t: "¿Qué dos piezas une la dama en sus movimientos?", op: ["La torre y el alfil", "La torre y el caballo", "El alfil y el caballo", "El rey y el peón"], ex: "Se mueve en línea recta y en diagonal, tantas casillas como quiera." },
+    { l: "dama", fen: f("6k1/8/8/8/3Q4/8/8/1K6"), t: "La dama también puede saltar como el caballo.", vf: false, ex: "Es la más poderosa, pero no salta ni se mueve en L." },
+    { l: "dama", fen: f("1k6/3n2b1/4r3/8/3Q4/8/2p5/7K"), t: "Toca las piezas negras que puede capturar la dama.", toca: ["d7", "g7"], ex: "Una está en su columna y la otra en su diagonal." },
     { l: "dama", fen: INICIO, t: "¿Cuál es la pieza más poderosa?", op: ["La dama", "El rey", "La torre", "El caballo"], ex: "La dama es la que más casillas domina. El rey es la más importante, pero no la más poderosa." },
-    { l: "dama", fen: f("8/8/2n5/7r/8/8/8/3Q4"), t: "Captura una pieza negra con la dama.", jugada: ["d1h5"], ex: "La torre está en su diagonal." },
+    { l: "dama", fen: f("6k1/8/2n5/7r/8/8/8/3Q2K1"), t: "Captura una pieza negra con la dama.", jugada: ["d1h5"], ex: "La torre está en su diagonal." },
 
-    { l: "rey", fen: f("8/8/8/8/8/8/8/K7"), t: "Toca todas las casillas a las que puede ir el rey.", mueve: "a1", ex: "Se mueve en cualquier dirección, pero solo una casilla." },
-    { l: "rey", fen: f("3r4/8/8/8/8/8/8/4K3"), t: "Toca todas las casillas a las que puede ir el rey.", mueve: "e1", ex: "No puede pisar la columna d, porque la vigila la torre." },
+    { l: "rey", fen: f("6k1/8/8/8/8/8/8/K7"), t: "Toca todas las casillas a las que puede ir el rey.", mueve: "a1", ex: "Se mueve en cualquier dirección, pero solo una casilla." },
+    { l: "rey", fen: f("3r2k1/8/8/8/8/8/8/4K3"), t: "Toca todas las casillas a las que puede ir el rey.", mueve: "e1", ex: "No puede pisar la columna d, porque la vigila la torre." },
     { l: "rey", fen: INICIO, t: "¿Qué pasa si pierdes el rey?", op: ["Pierdes la partida", "Pierdes un turno", "Es un empate", "Sigues con la dama"], ex: "Por eso es la pieza más importante." },
-    { l: "rey", fen: f("8/8/8/3n4/4K3/8/8/8"), t: "El rey puede capturar una pieza rival si nadie la defiende.", vf: true, ex: "Si estuviera defendida, el rey quedaría en jaque." },
-    { l: "rey", fen: f("8/8/8/5p2/2nKn3/8/8/8"), t: "Captura con el rey el caballo que no está defendido.", jugada: ["d4c4"], ex: "El otro caballo lo defiende el peón." },
+    { l: "rey", fen: f("6k1/8/8/3n4/4K3/8/8/8"), t: "El rey puede capturar una pieza rival si nadie la defiende.", vf: true, ex: "Si estuviera defendida, el rey quedaría en jaque." },
+    { l: "rey", fen: f("6k1/8/8/5p2/2nKn3/8/8/8"), t: "Captura con el rey el caballo que no está defendido.", jugada: ["d4c4"], ex: "El otro caballo lo defiende el peón." },
 
-    { l: "caballo", fen: f("8/8/8/8/8/8/8/1N6"), t: "Toca todas las casillas a las que puede saltar el caballo.", mueve: "b1", ex: "Dos casillas en línea recta y una hacia un lado." },
+    { l: "caballo", fen: f("6k1/8/8/8/8/8/8/1N4K1"), t: "Toca todas las casillas a las que puede saltar el caballo.", mueve: "b1", ex: "Dos casillas en línea recta y una hacia un lado." },
     { l: "caballo", fen: INICIO, t: "El caballo puede saltar por encima de otras piezas.", vf: true, ex: "Es la única pieza que salta." },
-    { l: "caballo", fen: f("8/8/8/8/3N4/8/8/8"), t: "¿Qué letra dibuja el caballo al moverse?", op: ["L", "T", "X", "Z"], ex: "Dos casillas en línea recta y una hacia un lado." },
-    { l: "caballo", fen: f("8/4br2/8/4N1p1/2q5/8/8/8"), t: "Toca las piezas negras que puede capturar el caballo.", toca: ["f7", "c4"], ex: "Son las que quedan a un salto en forma de L." },
-    { l: "caballo", fen: f("8/8/8/8/8/5N2/8/8"), t: "Este caballo está en una casilla clara. ¿Dónde caerá al moverse?", op: ["Siempre en una oscura", "Siempre en una clara", "Depende del salto"], ex: "En cada salto cambia de color." },
+    { l: "caballo", fen: f("6k1/8/8/8/3N4/8/8/6K1"), t: "¿Qué letra dibuja el caballo al moverse?", op: ["L", "T", "X", "Z"], ex: "Dos casillas en línea recta y una hacia un lado." },
+    { l: "caballo", fen: f("2k5/4br2/8/4N1p1/2q5/8/8/6K1"), t: "Toca las piezas negras que puede capturar el caballo.", toca: ["f7", "c4"], ex: "Son las que quedan a un salto en forma de L." },
+    { l: "caballo", fen: f("6k1/8/8/8/8/5N2/8/1K6"), t: "Este caballo está en una casilla clara. ¿Dónde caerá al moverse?", op: ["Siempre en una oscura", "Siempre en una clara", "Depende del salto"], ex: "En cada salto cambia de color." },
 
-    { l: "peon", fen: f("8/8/8/8/8/8/3P4/8"), t: "Toca todas las casillas a las que puede ir el peón.", mueve: "d2", ex: "Como todavía no se ha movido, puede avanzar una o dos casillas." },
-    { l: "peon", fen: f("8/8/8/3npb2/4P3/8/8/8"), t: "Toca las piezas negras que puede capturar el peón.", toca: ["d5", "f5"], ex: "El peón captura en diagonal hacia delante, nunca de frente." },
-    { l: "peon", fen: f("8/8/8/8/4P3/8/8/8"), t: "El peón puede retroceder.", vf: false, ex: "Los peones solo avanzan." },
-    { l: "peon", fen: f("8/P7/8/8/8/8/8/8"), t: "¿En qué pieza NO se puede convertir un peón al coronar?", op: ["Rey", "Torre", "Alfil", "Caballo"], ex: "Se elige entre dama, torre, alfil y caballo." },
-    { l: "peon", fen: f("6br/6P1/8/8/8/8/8/8"), t: "Corona el peón.", jugada: ["g7h8"], ex: "De frente está bloqueado, pero puede capturar la torre en diagonal y coronar a la vez." },
+    { l: "peon", fen: f("6k1/8/8/8/8/8/3P4/6K1"), t: "Toca todas las casillas a las que puede ir el peón.", mueve: "d2", ex: "Como todavía no se ha movido, puede avanzar una o dos casillas." },
+    { l: "peon", fen: f("6k1/8/8/3npb2/4P3/8/8/6K1"), t: "Toca las piezas negras que puede capturar el peón.", toca: ["d5", "f5"], ex: "El peón captura en diagonal hacia delante, nunca de frente." },
+    { l: "peon", fen: f("6k1/8/8/8/4P3/8/8/6K1"), t: "El peón puede retroceder.", vf: false, ex: "Los peones solo avanzan." },
+    { l: "peon", fen: f("6k1/P7/8/8/8/8/8/6K1"), t: "¿En qué pieza NO se puede convertir un peón al coronar?", op: ["Rey", "Torre", "Alfil", "Caballo"], ex: "Se elige entre dama, torre, alfil y caballo." },
+    { l: "peon", fen: f("2k3br/6P1/8/8/8/8/8/6K1"), t: "Corona el peón.", jugada: ["g7h8"], ex: "De frente está bloqueado, pero puede capturar la torre en diagonal y coronar a la vez." },
 
     { l: "jaque", fen: "4k3/4p3/8/8/8/8/8/K3R3 b - - 0 1", t: "¿Está en jaque el rey negro?", op: ["No, el peón está en medio", "Sí, lo ataca la torre"], ex: "La torre no puede saltar por encima del peón." },
     { l: "jaque", fen: f("5rk1/8/8/2b5/4n3/8/6PP/6K1"), t: "El rey blanco está en jaque. Toca la pieza que lo ataca.", toca: ["c5"], ex: "El alfil llega al rey por la diagonal." },
@@ -71,8 +72,8 @@
     { l: "mate", fen: "R5k1/5ppp/8/8/8/8/8/6K1 b - - 0 1", t: "Después del jaque mate, la partida sigue hasta capturar el rey.", vf: false, ex: "Con el jaque mate se acaba la partida." },
     { l: "mate", fen: f("8/8/8/4k3/8/8/8/R3K3"), t: "Con el rey y una torre se puede dar jaque mate al rey solo.", vf: true, final: "R6k/8/6K1/8/8/8/8/8 b - - 0 1", ex: "Mira un ejemplo en el tablero: la torre ataca por la fila 8 y tu rey vigila la fila 7." },
     { l: "mate", fen: f("8/8/8/4k3/8/8/8/3QK3"), t: "Con el rey y la dama se puede dar jaque mate al rey solo.", vf: true, final: "7k/6Q1/6K1/8/8/8/8/8 b - - 0 1", ex: "Mira un ejemplo en el tablero: la dama ataca pegada al rey negro y tu rey la defiende." },
-    { l: "mate", fen: VACIO, t: "¿Cuál de estas piezas basta, con ayuda de tu rey, para dar jaque mate al rey solo?", op: ["Una torre", "Un alfil", "Un caballo"], ex: "Basta una torre o una dama. Con un solo alfil o un solo caballo es imposible." },
-    { l: "mate", fen: VACIO, t: "¿Con qué piezas NO se puede dar jaque mate al rey solo?", op: ["Rey y caballo", "Rey y torre", "Rey y dama", "Rey y dos torres"], ex: "Con el rey y un solo caballo no existe ningún jaque mate: la partida es tablas." },
+    { l: "mate", fen: REYES, t: "¿Cuál de estas piezas basta, con ayuda de tu rey, para dar jaque mate al rey solo?", op: ["Una torre", "Un alfil", "Un caballo"], ex: "Basta una torre o una dama. Con un solo alfil o un solo caballo es imposible." },
+    { l: "mate", fen: REYES, t: "¿Con qué piezas NO se puede dar jaque mate al rey solo?", op: ["Rey y caballo", "Rey y torre", "Rey y dama", "Rey y dos torres"], ex: "Con el rey y un solo caballo no existe ningún jaque mate: la partida es tablas." },
     { l: "mate", fen: f("8/8/4k3/8/8/8/4P3/4K3"), t: "Si solo te quedan el rey y un peón, ya no puedes ganar.", vf: false, ex: "El peón puede coronar y convertirse en dama o en torre. Con cualquiera de ellas y tu rey puedes dar jaque mate." },
 
     { l: "enroque", fen: "4k3/8/8/8/8/8/PPPPPPPP/R3K2R w KQ - 0 1", t: "Haz el enroque corto.", jugada: ["e1g1"], ex: "El rey va dos casillas hacia la torre más cercana y la torre salta a su otro lado." },

@@ -1,9 +1,8 @@
 /* Quiz: refuerza el tutorial. Por lección (5 preguntas) o repaso general (10 preguntas de lecciones distintas).
  * Una sola respuesta por pregunta, siempre con explicación; al final se indica qué lecciones repasar. Las preguntas están en js/preguntas.js. */
 (function () {
-  const { el } = UI;
+  const { el, barajar } = UI;
   const GENERAL = 10, POR_TEMA = 5;
-  const barajar = a => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
   const mejores = () => Store.ajustes().quizMejores || {};
   const leccion = id => LECCIONES.find(l => l.id === id);
   const elegir = tema => (tema === "general"
@@ -17,17 +16,13 @@
       const mejor = id => (m[id] ? `Mejor resultado: ${m[id].bien} de ${m[id].total}` : `${id === "general" ? GENERAL : POR_TEMA} preguntas`);
       cuerpo.append(
         el("div", { class: "lecciones" },
-          el("button", { class: "leccion-ficha quiz-general", onclick: () => App.ir("quizJugar", { tema: "general" }) },
-            el("span", { class: "ico" }, "🎯"),
-            el("span", { class: "datos" }, el("b", {}, "Repaso general"), el("small", {}, "Preguntas mezcladas de todo el tutorial"), el("small", { class: "nota" }, mejor("general"))),
-            el("span", { class: "marca" }, "▶"))),
+          Comp.ficha({ ico: "🎯", titulo: "Repaso general", clase: "quiz-general", accion: () => App.ir("quizJugar", { tema: "general" }),
+            lineas: [el("small", {}, "Preguntas mezcladas de todo el tutorial"), el("small", { class: "nota" }, mejor("general"))] })),
         el("h2", { class: "titulo-quiz" }, "O elige una lección"),
         el("div", { class: "lecciones" }, ...LECCIONES.map((l, i) => {
           const pleno = m[l.id] && m[l.id].bien === m[l.id].total;
-          return el("button", { class: "leccion-ficha" + (pleno ? " hecha" : ""), onclick: () => App.ir("quizJugar", { tema: l.id }) },
-            el("span", { class: "ico" }, l.ico),
-            el("span", { class: "datos" }, el("b", {}, `${i + 1}. ${l.titulo}`), el("small", { class: "nota" }, mejor(l.id)), hechas.includes(l.id) ? el("small", {}, "Lección hecha") : null),
-            el("span", { class: "marca" }, pleno ? "★" : ""));
+          return Comp.ficha({ ico: l.ico, titulo: `${i + 1}. ${l.titulo}`, marca: pleno ? "★" : "", clase: pleno ? "hecha" : "", accion: () => App.ir("quizJugar", { tema: l.id }),
+            lineas: [el("small", { class: "nota" }, mejor(l.id)), hechas.includes(l.id) ? el("small", {}, "Lección hecha") : null] });
         })));
     }
   };
@@ -39,12 +34,9 @@
     montar(raiz, params) {
       const tema = leccion(params.tema) ? params.tema : "general";
       const lista = params.preguntas || elegir(tema);
-      const { pantalla, cuerpo } = App.pantalla(raiz, "Quiz · " + (tema === "general" ? "Repaso general" : leccion(tema).titulo), { volver: "quiz" });
-      cuerpo.remove();
-      const zona = el("div", { class: "zona-tablero" }), lateral = el("div", { class: "lateral" });
-      pantalla.append(el("div", { class: "juego visor leccion quiz" }, zona, lateral));
-      const config = Object.assign({}, CONFIG_INICIAL, Store.ajustes().ultimaConfig || {});
-      Q = { tema, lista, repaso: !!params.preguntas, n: 0, notas: [], ocupado: true, config, tiempo: UI.temporizadores(), marcadas: [] };
+      const { zona, lateral } = Comp.pantallaTablero(raiz, "Quiz · " + (tema === "general" ? "Repaso general" : leccion(tema).titulo), { volver: "quiz", clase: "leccion quiz" });
+      const config = Store.aspecto(), cuenta = el("p", { class: "nota cuenta-quiz" });
+      Q = { tema, lista, repaso: !!params.preguntas, n: 0, notas: [], ocupado: true, config, tiempo: UI.temporizadores(), marcadas: [], cuenta, entrenador: Comp.entrenador({ antes: cuenta }) };
       Q.tablero = new Tablero(zona, { config, interactivo: true, ayudas: false,   // señalar las casillas sería dar la respuesta
         puedeMover: (sq, cod) => !Q.ocupado && !Q.hecho && Q.tipo === "jugada" && cod[0] === "w" && (!preg().pieza || preg().pieza === cod[1]),
         destinos: sq => Reglas.destinos(Q.juego, sq),
@@ -52,33 +44,31 @@
         alMover: mover,
         alNoPermitido: noPuede });
       Q.puntos = el("div", { class: "progreso-leccion" });
-      Q.cuenta = el("p", { class: "nota cuenta-quiz" });
-      Q.texto = el("p", { class: "texto-leccion", "aria-live": "polite" });
-      Q.respuesta = el("div", { class: "respuesta-leccion", role: "status" });
       Q.opciones = el("div", { class: "opciones-quiz" });
       Q.bSeguir = el("button", { class: "btn prim", onclick: () => (Q.hecho ? siguiente() : comprobar()) });
-      lateral.append(Q.puntos,
-        el("div", { class: "entrenador" }, el("span", { class: "cara", "aria-hidden": "true" }, "♞"), el("div", { class: "globo" }, Q.cuenta, Q.texto, Q.respuesta)),
-        Q.opciones,
+      lateral.append(Q.puntos, Q.entrenador.caja, Q.opciones,
         el("div", { class: "navegacion botones-quiz" }, Q.bSeguir));
       cargar();
     },
     desmontar() { if (Q) { Q.tiempo.terminar(); Q.tablero.destruir(); Q = null; } }
   };
 
+  /* ¿Sigue abierta la misma pregunta? Se comprueba después de cada espera */
+  const sigue = clave => !!Q && Q.clave === clave;
+
   async function cargar() {
     const p = preg(), clave = Q.clave = {};
     Q.ocupado = true; Q.hecho = false; Q.marcadas = [];
     Q.tipo = p.op || p.vf !== undefined ? "opciones" : p.jugada || p.cond ? "jugada" : "casillas";
-    Q.juego = Reglas.crearJuego(p.fen, { skipValidation: true });
+    Q.juego = Reglas.posicion(p.fen);
     let texto = p.t;
     if (p.azar) { Q.sol = ["abcdefgh"[Math.floor(Math.random() * 8)] + (1 + Math.floor(Math.random() * 8))]; texto = `Toca la casilla ${Q.sol[0]}.`; }
     else if (Q.tipo === "casillas") Q.sol = p.toca || [...new Set(Reglas.destinos(Q.juego, p.mueve).map(d => d.a))];
     else Q.sol = null;
     pintarPuntos();
     Q.cuenta.textContent = `Pregunta ${Q.n + 1} de ${Q.lista.length}` + (p.vf !== undefined ? " · ¿Verdadero o falso?" : "");
-    Q.texto.textContent = texto;
-    Q.respuesta.className = "respuesta-leccion"; Q.respuesta.textContent = "";
+    Q.entrenador.texto.textContent = texto;
+    Q.entrenador.responder("");
     const ops = p.vf !== undefined ? [["Verdadero", p.vf], ["Falso", !p.vf]] : p.op ? barajar(p.op.map((o, i) => [o, i === 0])) : [];
     Q.opciones.replaceChildren(...ops.map(([t, bien]) => el("button", { class: "btn opcion-quiz", "data-bien": bien ? "1" : null, onclick: e => opcion(e.currentTarget, bien) }, t)));
     Q.opciones.classList.remove("respondida");
@@ -88,16 +78,16 @@
     Q.tablero.marcarUltima(null, null); Q.tablero.marcarJaque(null);
     botones();
     if (p.previa) {   // primero se ve la jugada del rival
-      const de = p.previa.slice(0, 2), a = p.previa.slice(2, 4);
+      const { de, a } = Reglas.casillas(p.previa);
       await Q.tablero.ponerPosicion(p.antes, { animar: false, sonido: false });
       await Q.tiempo.esperar(900);
-      if (!Q || Q.clave !== clave) return;
+      if (!sigue(clave)) return;
       Q.tablero.marcarUltima(de, a);
       await Q.tablero.ponerPosicion(p.fen, { pista: { de, a } });
-      if (!Q || Q.clave !== clave) return;
+      if (!sigue(clave)) return;
       Q.tablero.setFlechas([{ de, a, color: "amarillo" }], []);
     } else await Q.tablero.ponerPosicion(p.fen, { animar: false, sonido: false });
-    if (!Q || Q.clave !== clave) return;
+    if (!sigue(clave)) return;
     Q.ocupado = false; botones();
   }
 
@@ -113,8 +103,7 @@
   }
   function resolver(bien) {
     Q.notas[Q.n] = bien; Q.hecho = true; Q.ocupado = false;
-    Q.respuesta.className = "respuesta-leccion " + (bien ? "bien" : "mal");
-    Q.respuesta.replaceChildren(bien ? "✓ ¡Correcto!" : "✗ No es correcto.", el("span", { class: "explica" }, preg().ex));
+    Q.entrenador.responder([bien ? "✓ ¡Correcto!" : "✗ No es correcto.", el("span", { class: "explica" }, preg().ex)], bien ? "bien" : "mal");
     pintarPuntos(); botones();
     if (preg().final) Q.tablero.ponerPosicion(preg().final, { animar: false, sonido: false });
   }
@@ -144,35 +133,32 @@
     resolver(!sobran.length && Q.sol.every(s => Q.marcadas.includes(s)));
   }
 
-  const vale = (p, m, g) => (p.jugada ? p.jugada.includes(m.from + m.to) : p.cond === "mate" ? g.isCheckmate() : g.inCheck());
+  const vale = (p, m, g) => (p.jugada ? p.jugada.includes(m.from + m.to) : Reglas.cumple(p.cond, g));
   async function mover(de, a) {
     if (Q.ocupado || Q.hecho) return;
     const p = preg(), clave = Q.clave;
     Q.ocupado = true;
-    const promocion = await Comp.promocionDe(Q.juego, de, a, Q.config.piezas);
-    if (!Q || Q.clave !== clave) return;
-    let m = null;
-    try { if (promocion !== null) m = Q.juego.move({ from: de, to: a, promotion: promocion }); } catch (e) { m = null; }
+    const m = await Comp.hacerJugada(Q.juego, de, a, Q.config.piezas);
+    if (!sigue(clave)) return;
     if (!m) { Q.ocupado = false; Q.tablero.recolocar(); return; }
     const bien = vale(p, m, Q.juego);
     Q.tablero.setFlechas([], []);
     Q.tablero.marcarUltima(m.from, m.to);
-    await Q.tablero.ponerPosicion(Q.juego.fen(), { pista: { de: m.from, a: m.to, promocion: m.promotion || null } });
-    if (!Q || Q.clave !== clave) return;
+    await Q.tablero.ponerPosicion(Q.juego.fen(), Reglas.animada(m));
+    if (!sigue(clave)) return;
     if (!bien) {   // vuelve atrás y enseña la jugada buena
       await Q.tiempo.esperar(700);
-      if (!Q || Q.clave !== clave) return;
+      if (!sigue(clave)) return;
       Q.tablero.marcarUltima(null, null);
       await Q.tablero.ponerPosicion(p.fen, { animar: false, sonido: false });
-      if (!Q || Q.clave !== clave) return;
+      if (!sigue(clave)) return;
       ensenar(p);
     }
     resolver(bien);
   }
   // La jugada buena, con una flecha
   function ensenar(p) {
-    const s = Reglas.crearJuego(p.fen, { skipValidation: true }).moves({ verbose: true })
-      .find(x => (!p.pieza || x.piece.toUpperCase() === p.pieza) && vale(p, x, Reglas.crearJuego(x.after, { skipValidation: true })));
+    const s = Reglas.buscarJugada(Reglas.posicion(p.fen), (m, g) => (!p.pieza || m.piece.toUpperCase() === p.pieza) && vale(p, m, g));
     if (s) Q.tablero.setFlechas([{ de: s.from, a: s.to, color: "verde" }], []);
   }
   /* Llevar la pieza a donde no puede ir también es una respuesta, y no vale. Tocar otra pieza propia no cuenta: suele ser un cambio de pieza. */
@@ -203,8 +189,7 @@
         el("div", { class: "nota-quiz" }, el("b", {}, bien), ` de ${total}`),
         el("h2", {}, frase),
         temas.length ? el("p", { class: "nota" }, temas.length === 1 ? "Te conviene repasar esta lección:" : "Te conviene repasar estas lecciones:") : null,
-        temas.length ? el("div", { class: "lecciones" }, ...temas.map(l => el("button", { class: "leccion-ficha", onclick: () => App.ir("leccion", { id: l.id }) },
-          el("span", { class: "ico" }, l.ico), el("span", { class: "datos" }, el("b", {}, l.titulo), el("small", {}, l.sub)), el("span", { class: "marca" }, "▶")))) : null,
+        temas.length ? el("div", { class: "lecciones" }, ...temas.map(l => Comp.ficha({ ico: l.ico, titulo: l.titulo, lineas: [el("small", {}, l.sub)], accion: () => App.ir("leccion", { id: l.id }) }))) : null,
         el("div", { class: "fila acciones-fin-quiz" },
           fallos.length ? el("button", { class: "btn prim", onclick: () => App.ir("quizJugar", { tema, preguntas: barajar(fallos) }) }, fallos.length === 1 ? "↺ Repetir la pregunta fallada" : `↺ Repetir las ${fallos.length} falladas`) : null,
           el("button", { class: "btn" + (fallos.length ? "" : " prim"), onclick: () => App.ir("quizJugar", { tema }) }, "❓ Otro quiz igual"),

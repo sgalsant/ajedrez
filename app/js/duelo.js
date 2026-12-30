@@ -52,17 +52,16 @@
     const t = p[4].split(" ");
     return p[2].split(" ").length + (conTipo ? t.some(x => /^mate/.test(x)) ? "mate" : TIPOS.find(x => t.includes(x)) || "" : "");
   }
-  const barajar = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   function crearParejas(nivel) {
     const todos = Problemas.deNivel(nivel), quedan = todos.filter(p => !usados.has(p[0]));
     if (quedan.length < 80) { todos.forEach(p => usados.delete(p[0])); quedan.splice(0, quedan.length, ...todos); }
     const sueltos = {}, parejas = [];
     for (const p of quedan.sort((a, b) => a[3] - b[3])) {
       const k = clave(p, nivel <= 2), otro = sueltos[k];   // en los niveles bajos, además, del mismo tipo (mate, ataque doble…)
-      if (otro && p[3] - otro[3] <= 100) { parejas.push(barajar([otro, p])); sueltos[k] = null; }
+      if (otro && p[3] - otro[3] <= 100) { parejas.push(UI.barajar([otro, p])); sueltos[k] = null; }
       else sueltos[k] = p;
     }
-    return barajar(parejas);
+    return UI.barajar(parejas);
   }
 
   /* ---------- Preparación ---------- */
@@ -150,8 +149,8 @@
       l.orden = el("div", { class: "du-orden" }, " ");
       l.zona = el("div", { class: "du-tablero" });
       l.raiz.replaceChildren(l.orden, l.zona);
-      const guardada = Store.ajustes().ultimaConfig || {};
-      l.config = Object.assign({}, CONFIG_INICIAL, guardada, { animacion: guardada.animacion === "no" ? "no" : "sutil", velocidad: 1.4 });
+      l.config = Store.aspecto();
+      Object.assign(l.config, { animacion: l.config.animacion === "no" ? "no" : "sutil", velocidad: 1.4 });
       l.tablero = new Tablero(l.zona, {
         config: l.config, interactivo: true,
         puedeMover: (sq, cod) => jugando() && !D.pausa && !l.ocupado && cod[0] === l.color,
@@ -224,14 +223,14 @@
     await T.ponerPosicion(l.juego.fen(), { animar: false, sonido: false });
     await esperar(450);
     if (!vale()) return;
-    await mostrar(l, Problemas.moverUci(l.juego, l.sol[0]));
+    await mostrar(l, Reglas.moverUci(l.juego, l.sol[0]));
     if (vale()) l.ocupado = false;
   }
 
   async function mostrar(l, m, animar = true) {
     l.tablero.marcarUltima(m.from, m.to);
     l.tablero.marcarJaque(Reglas.reyEnJaque(l.juego));
-    await l.tablero.ponerPosicion(l.juego.fen(), animar ? { pista: { de: m.from, a: m.to, promocion: m.promotion || null } } : { animar: false });
+    await l.tablero.ponerPosicion(l.juego.fen(), animar ? Reglas.animada(m) : { animar: false });
   }
 
   async function jugar(l, de, a) {
@@ -246,7 +245,7 @@
     }
     let m;
     try { m = l.juego.move({ from: de, to: a, promotion: promocion }); } catch (e) { l.tablero.recolocar(); l.ocupado = false; return; }
-    const buena = Problemas.uciDe(m) === l.sol[l.k] || l.juego.isCheckmate();   // cualquier mate vale
+    const buena = Reglas.uciDe(m) === l.sol[l.k] || l.juego.isCheckmate();   // cualquier mate vale
     await mostrar(l, m);
     if (!vale()) return;
     if (!buena) return fallo(l, vale);
@@ -254,7 +253,7 @@
     if (l.k >= l.sol.length || l.juego.isCheckmate()) return acierto(l, vale);
     await esperar(300);
     if (!vale()) return;
-    await mostrar(l, Problemas.moverUci(l.juego, l.sol[l.k++]));
+    await mostrar(l, Reglas.moverUci(l.juego, l.sol[l.k++]));
     if (vale()) l.ocupado = false;
   }
 
@@ -325,7 +324,7 @@
       l.raiz.replaceChildren(
         gana === l ? el("div", { class: "du-copa" }, "🏆") : "",
         el("div", { class: "du-gordo" }, gana === l ? "¡Gana" : gana ? "¡Buen duelo!" : "¡Empate!", ...(gana === l ? [el("br"), l.equipo.el + "!"] : [])),
-        el("p", { class: "du-nota" }, `${l.puntos} ${l.puntos === 1 ? "acierto" : "aciertos"} · ${l.fallos} ${l.fallos === 1 ? "fallo" : "fallos"}` + (l.mejor > 1 ? ` · mejor racha: ${l.mejor}` : "")));
+        el("p", { class: "du-nota" }, `${UI.plural(l.puntos, "acierto", "aciertos")} · ${UI.plural(l.fallos, "fallo", "fallos")}` + (l.mejor > 1 ? ` · mejor racha: ${l.mejor}` : "")));
       if (gana === l) confeti(l.raiz);
     }
     // Los botones tardan un momento: así no se pulsan sin querer con las últimas jugadas

@@ -31,15 +31,11 @@
       const titulo = esExp ? `Explicación: ${rec.titulo}` : `${App.nombre(rec, "blancas")} contra ${App.nombre(rec, "negras")}`;
       const bAspecto = el("button", { class: "btn peq", onclick: alternarAspecto }, "🎨 Ver con mi aspecto");
       V.bAspecto = bAspecto;
-      const { pantalla, cuerpo } = App.pantalla(raiz, titulo, { volver: params.volver || "guardadas", acciones: [
+      const { zona, lateral } = Comp.pantallaTablero(raiz, titulo, { volver: params.volver || "guardadas", acciones: [
         V.bEval = el("button", { class: "btn peq", "aria-pressed": "true", title: "Mostrar u ocultar la barra de evaluación", onclick: alternarEval }, "📊 Evaluación"),
         el("button", { class: "btn peq", onclick: () => V.tablero.girar() }, "🔄 Girar"),
         rec.config ? bAspecto : null
       ] });
-      cuerpo.remove();
-      const zona = el("div", { class: "zona-tablero" });
-      const lateral = el("div", { class: "lateral" });
-      pantalla.append(el("div", { class: "juego visor" }, zona, lateral));
       V.tablero = new Tablero(zona, { config: guardada, rotulos: esExp, orientacion: esExp && rec.orientacion === "b" ? "b" : "w" });
       V.zona = zona;
       V.eval = new BarraEvaluacion(zona, V.tablero);   // en el repaso, activada de entrada

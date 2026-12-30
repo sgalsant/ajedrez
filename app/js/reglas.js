@@ -4,6 +4,18 @@
 
   /* Juego de reglas adecuado: chess.js, o su ampliación si la partida es de Ajedrez 960 (o la FEN tiene un enroque de 960). */
   const crearJuego = (fen, op) => new (Ajedrez960.esFen960(fen) ? Ajedrez960.Chess960 : Chess)(fen || DEFAULT_POSITION, op);
+  /* Para posiciones de enseñanza, que pueden no ser reglamentarias (sin reyes, por ejemplo) */
+  const posicion = fen => crearJuego(fen, { skipValidation: true });
+  /* Jugadas escritas como «e2e4» o «e7e8q» (UCI) */
+  const casillas = uci => ({ de: uci.slice(0, 2), a: uci.slice(2, 4) });
+  const uciDe = m => m.from + m.to + (m.promotion || "");
+  const moverUci = (juego, uci) => juego.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || undefined });
+  /* Opciones de Tablero.ponerPosicion para animar esa jugada */
+  const animada = m => ({ pista: { de: m.from, a: m.to, promocion: m.promotion || null } });
+  /* ¿Se cumple lo que pide un ejercicio? «mate», «jaque» u otra cosa (vale cualquier jugada) */
+  const cumple = (cond, juego) => (cond === "mate" ? juego.isCheckmate() : cond === "jaque" ? juego.inCheck() : true);
+  /* Primera jugada posible que pasa la prueba(jugada, posición resultante) */
+  const buscarJugada = (juego, prueba) => juego.moves({ verbose: true }).find(m => prueba(m, posicion(m.after)));
   const juegoDePartida = p => (es960(p) ? new Ajedrez960.Chess960(p.fenInicial || DEFAULT_POSITION) : crearJuego(p.fenInicial));
   const es960 = p => !!p && p.variante === "960";
 
@@ -253,7 +265,8 @@
   const sanES = san => String(san || "").replace(/[KQRBN]/g, c => ({ K: "R", Q: "D", R: "T", B: "A", N: "C" }[c]));
 
   window.Reglas = { leerPGN, soloJugadas,
-    sanES, crearJuego, juegoDePartida, es960,
+    sanES, crearJuego, posicion, juegoDePartida, es960,
+    casillas, uciDe, moverUci, animada, cumple, buscarJugada,
     Chess, DEFAULT_POSITION, CAUSAS,
     destinos, casillaRey, motivoNoPermitida, reyEnJaque, puedeGanar, finalAutomatico,
     pasosDePartida, pgnDePartida, partidaDePGN, problemasPosicion, fenDeMapa,

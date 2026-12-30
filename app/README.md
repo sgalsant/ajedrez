@@ -119,9 +119,14 @@ Guarda el logo como `img/logo.png`. Aparecerá automáticamente junto al nombre 
 |---|---|
 | `index.html`, `css/app.css` | Página y estilos |
 | `js/store.js` | Todos los datos (IndexedDB). Es el único módulo que habría que cambiar para usar un servidor |
-| `js/reglas.js` | Reglas, PGN y puntuación (sobre `chess.js`) |
+| `js/reglas.js` | Reglas, PGN y jugadas (sobre `chess.js`) |
 | `js/tablero.js` | Tablero táctil, animaciones, flechas |
-| `js/partida.js`, `js/visor.js`, `js/explicacion.js`, `js/guardadas.js`, `js/profesor.js` | Pantallas |
+| `js/app.js` | Arranque, cambio de pantalla, inicio, inactividad y créditos |
+| `js/acceso.js` | Modo docente y partes en pruebas (`EN_PRUEBAS`) |
+| `js/instalar.js` | Instalar la aplicación en el equipo |
+| `js/ui.js` | Utilidades: crear elementos, ventanas, avisos, contraseña, fechas |
+| `js/componentes.js` | Piezas comunes a varias pantallas: tablero con panel, entrenador, fichas de temas, aspecto, coronación y lista de jugadas |
+| `js/partida.js`, `js/visor.js`, `js/explicacion.js`, `js/guardadas.js`, `js/profesor.js` y otras | Pantallas |
 | `piezas/` | Juegos de piezas, con sus licencias en «Créditos» |
 | `presentacion.html` | Presentación de la aplicación para el centro (con enlace a la aplicación); imágenes en `img/presentacion/` |
 | `dos.html` | Pantalla de dos tableros: dos copias de la aplicación (`index.html?mesa=1` y `?mesa=2`) que comparten datos |
@@ -213,7 +218,7 @@ Refuerza el tutorial con 65 preguntas (al menos 5 por lección): elegir una opci
 
 ## Acceso de desarrollo
 
-Las partes sin validar están en `EN_PRUEBAS` (`js/app.js`). Para abrir una a todo el mundo, se quita de esa lista. Mientras tanto aparecen en Aprender como «Próximamente · 🔒 En pruebas»: al tocarlas se pide la clave y, si es correcta, se abren.
+Las partes sin validar están en `EN_PRUEBAS` (`js/acceso.js`). Para abrir una a todo el mundo, se quita de esa lista. Mientras tanto aparecen en Aprender como «Próximamente · 🔒 En pruebas»: al tocarlas se pide la clave y, si es correcta, se abren.
 
 - La clave no está en el repositorio ni en la aplicación. Es el secreto `CLAVE_DESARROLLO` del proyecto `ajedrez` de Cloudflare (Settings › Variables and Secrets, tipo Secret) y la comprueba `servidor/acceso/index.js`. También funciona desde GitHub Pages, que pregunta a la dirección de Cloudflare.
 - La aplicación solo se conecta cuando alguien escribe la clave. No la guarda. El acceso termina al salir, al recargar o tras 15 minutos sin tocar la pantalla.
@@ -224,8 +229,8 @@ Las partes sin validar están en `EN_PRUEBAS` (`js/app.js`). Para abrir una a to
 
 El mismo código sirve para los dos sitios, desde la carpeta `app/` del repositorio `ajedrez`. Se publica al crear una release (ver el README del repositorio):
 
-- **GitHub Pages:** ignora `_headers`; si se activa WebAssembly, Stockfish usa un hilo.
-- **Cloudflare (Workers, archivos estáticos):** proyecto `ajedrez` conectado al repositorio, sin orden de compilación y con `npx wrangler deploy`; `wrangler.jsonc`, en la raíz del repositorio, indica la carpeta. Aplica `_headers` (COOP y COEP); si se activa WebAssembly, Stockfish usa varios hilos.
+- **GitHub Pages:** ignora `_headers`; Stockfish usa siempre un hilo.
+- **Cloudflare (Workers, archivos estáticos):** proyecto `ajedrez` conectado al repositorio, sin orden de compilación y con `npx wrangler deploy`; `wrangler.jsonc`, en la raíz del repositorio, indica la carpeta. Aplica `_headers` (COOP y COEP); Stockfish puede usar varios hilos si se eligen en Ajustes.
 
 El **código QR con forma de tablero** (`img/qr-tablero.svg`) está en el inicio (panel lateral en gran pantalla, enlace del pie en las demás) y en la portada (gran pantalla en horizontal). Lo genera `python3 generar-qr.py`; solo hay que repetirlo si cambia la dirección.
 
@@ -246,9 +251,11 @@ El motor es el del ajuste docente. Mientras la máquina piensa, la barra de eval
 
 Valor en peones, siempre + para las blancas y − para las negras; «M3» es mate en 3; al acabar, 1-0, 0-1 o ½. Al tocar la barra se explica. El motor es Stockfish.js 19 (`js/motor/`, GPL-3.0, paquete npm `stockfish`), local y en un Web Worker: no bloquea la interfaz. `js/evaluacion.js` analiza como mucho 1,2 s la última posición pedida, recuerda las ya vistas y apaga el motor a los 30 s de dejar de usarse. Hay tres versiones:
 
-- **JavaScript, sin WebAssembly** (`stockfish-19-js.js`, 3 MB): la de por defecto. Funciona en cualquier servidor, sin conexión y también al abrir `index.html` como archivo.
-- **WebAssembly con un hilo** (`stockfish-19-lite-single`): se usa si el profesorado lo activa en Modo docente › Ajustes › «Motor de análisis: barra de evaluación y máquina».
-- **WebAssembly con varios hilos** (`stockfish-19-lite`, hasta 4, dejando al menos dos hilos del procesador libres para la pantalla; con dos tableros se reparten; en equipos de 3 hilos o menos se usa la versión de un hilo): con ese mismo ajuste, si el servidor envía las cabeceras de `_headers`.
+- **WebAssembly con un hilo** (`stockfish-19-lite-single`): la de por defecto («Automático»). Calcula unas doce veces más rápido que la de JavaScript, arranca antes y gasta la mitad de memoria.
+- **WebAssembly con varios hilos** (`stockfish-19-lite`, hasta 4, dejando al menos dos hilos del procesador libres para la pantalla; con dos tableros se reparten): si se elige «Varios hilos» y el servidor envía las cabeceras de `_headers`. En equipos de 3 hilos o menos no se ofrece.
+- **JavaScript, sin WebAssembly** (`stockfish-19-js.js`, 3 MB): «Compatible». Se usa sola al abrir `index.html` como archivo o si WebAssembly falla.
+
+Se elige en Modo docente › Ajustes › «Motor de análisis: barra de evaluación y máquina» (ajuste `motor`; el antiguo `webassembly` se sigue respetando).
 
 Si una versión falla, se pasa sola a la siguiente más segura. El ajuste es de cada pantalla.
 

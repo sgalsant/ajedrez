@@ -1,6 +1,6 @@
-/* Componentes comunes: elegir aspecto, elegir promoción y lista de jugadas. */
+/* Componentes comunes: elegir aspecto, coronar, pantalla con tablero, entrenador, fichas de temas y lista de jugadas. */
 (function () {
-  const { el, esc, modal } = UI;
+  const { el, modal } = UI;
 
   const normalizar = s => s.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
@@ -117,5 +117,39 @@
     return (await elegirPromocion(pieza.color, set, typeof rotar === "function" ? rotar(pieza.color) : rotar)) || null;
   }
 
-  window.Comp = { resumenAspecto, editarAspecto, elegirPromocion, promocionDe, listaJugadas, normalizar };
+  /* Hace la jugada de «de» a «a», preguntando la pieza si corona. Devuelve la jugada o null si se cancela o no es posible. */
+  async function hacerJugada(juego, de, a, set) {
+    const promotion = await promocionDe(juego, de, a, set);
+    if (promotion === null) return null;
+    try { return juego.move({ from: de, to: a, promotion }); } catch (e) { return null; }
+  }
+
+  /* Pantalla con el tablero a un lado y un panel al otro (tutorial, quiz, problemas, repaso…). «clase» añade el estilo de cada una. */
+  function pantallaTablero(raiz, titulo, { clase = "", ...opciones } = {}) {
+    const { pantalla, cuerpo } = App.pantalla(raiz, titulo, opciones);
+    cuerpo.remove();
+    const zona = el("div", { class: "zona-tablero" }), lateral = el("div", { class: "lateral" });
+    pantalla.append(el("div", { class: "juego visor " + clase }, zona, lateral));
+    return { zona, lateral };
+  }
+
+  /* El caballo que explica: globo con el texto y, debajo, la respuesta. «antes» va encima del texto. */
+  function entrenador({ antes = null, etiqueta = "p" } = {}) {
+    const texto = el(etiqueta, { class: "texto-leccion", "aria-live": "polite" });
+    const respuesta = el("div", { class: "respuesta-leccion", role: "status" });
+    const caja = el("div", { class: "entrenador" }, el("span", { class: "cara", "aria-hidden": "true" }, "♞"), el("div", { class: "globo" }, antes, texto, respuesta));
+    /* clase: "bien", "mal" o nada */
+    const responder = (contenido, clase = "") => { respuesta.className = "respuesta-leccion " + clase; respuesta.replaceChildren(...[contenido].flat()); };
+    return { caja, texto, responder };
+  }
+
+  /* Botón de una lista de temas (tutorial, quiz y aperturas): icono, título con líneas debajo y marca a la derecha */
+  const ficha = ({ ico, titulo, lineas = [], marca = "▶", clase = "", accion }) =>
+    el("button", { class: "leccion-ficha " + clase, onclick: accion },
+      el("span", { class: "ico" }, ico), el("span", { class: "datos" }, el("b", {}, titulo), ...lineas), el("span", { class: "marca" }, marca));
+
+  /* Contenido de un botón que en pantallas estrechas se queda solo con el icono */
+  const conIcono = (ico, texto) => [ico, el("span", { class: "largo" }, " " + texto)];
+
+  window.Comp = { resumenAspecto, editarAspecto, elegirPromocion, promocionDe, hacerJugada, pantallaTablero, entrenador, ficha, conIcono, listaJugadas, normalizar };
 })();

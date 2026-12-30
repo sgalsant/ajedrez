@@ -1,5 +1,5 @@
 /* Jugar contra la máquina (Stockfish, en esta pantalla y sin internet). La partida no se guarda.
-   El motor (sin o con WebAssembly) es el que elige el profesorado en Modo docente › Ajustes. */
+   El motor es el mismo de la barra de evaluación: automático o el que elige el profesorado en Modo docente › Ajustes. */
 (function () {
   /* La máquina no comete errores graves a propósito. En cada turno valora varias jugadas («lineas») mirando unas cuantas por delante
      («profundidad»), descarta las que pierden más de un «margen» respecto a la mejor (en centésimas de peón) y elige al azar entre
@@ -55,11 +55,11 @@
         try {
           this.w = await MotorEvaluacion.crear(version);
           this.w.onmessage = e => { if (this.oir) this.oir(String(e.data)); };
-          await this.pedir("uci", "uciok", 20000);
+          await this.pedir("uci", "uciok", MotorEvaluacion.plazo(version));
           if (version.hilos > 1) this.w.postMessage("setoption name Threads value " + version.hilos);
           await this.pedir("isready", "readyok", 20000);
           return;
-        } catch (e) { if (this.w) this.w.terminate(); this.w = null; }
+        } catch (e) { if (this.w) this.w.terminate(); this.w = null; if (!this.cerrado) MotorEvaluacion.anotarFallo(version); }
       }
       throw new Error("sin motor");
     }
@@ -116,15 +116,12 @@
     async montar(raiz, params = {}) {
       const ap = params.apertura || null;
       const nivel = NIVELES.find(n => n.id === (ap ? ap.nivel : elegido.nivel));
-      const config = Object.assign({}, CONFIG_INICIAL, Store.ajustes().ultimaConfig || {});
+      const config = Store.aspecto();
       const color = ap ? ap.color : elegido.color === "azar" ? (Math.random() < .5 ? "w" : "b") : elegido.color;
       const bEval = el("button", { class: "btn peq", "aria-pressed": "false", title: "Mostrar u ocultar la barra de evaluación", onclick: alternarEval }, "📊 Evaluación");
-      const { pantalla, cuerpo } = App.pantalla(raiz, `Contra la máquina · ${nivel.nombre}`, { volver: ap ? "apertura" : "maquina", acciones: [bEval] });
-      cuerpo.remove();
-      const zona = el("div", { class: "zona-tablero" }), lateral = el("div", { class: "lateral" });
-      pantalla.append(el("div", { class: "juego visor problema maquina" }, zona, lateral));
+      const { zona, lateral } = Comp.pantallaTablero(raiz, `Contra la máquina · ${nivel.nombre}`, { volver: ap ? "apertura" : "maquina", acciones: [bEval], clase: "problema maquina" });
       M = { nivel, config, color, zona, bEval, juego: new Reglas.Chess(), ocupado: true, fin: false, inicio: new Date().toISOString(), tiempo: UI.temporizadores(), rival: new Rival(), apertura: ap, base: 0 };
-      if (ap) { for (const u of ap.jugadas) M.juego.move({ from: u.slice(0, 2), to: u.slice(2, 4) }); M.base = ap.jugadas.length; }
+      if (ap) { for (const u of ap.jugadas) Reglas.moverUci(M.juego, u); M.base = ap.jugadas.length; }
       M.tablero = new Tablero(zona, {
         config, interactivo: true, orientacion: color,
         puedeMover: (sq, cod) => !M.ocupado && !M.fin && cod[0] === color,
@@ -191,7 +188,7 @@
   async function mostrar(m, animar = true) {
     M.tablero.marcarUltima(m ? m.from : null, m ? m.to : null);
     M.tablero.marcarJaque(Reglas.reyEnJaque(M.juego));
-    await M.tablero.ponerPosicion(M.juego.fen(), animar && m ? { pista: { de: m.from, a: m.to, promocion: m.promotion || null } } : { animar: false });
+    await M.tablero.ponerPosicion(M.juego.fen(), animar && m ? Reglas.animada(m) : { animar: false });
   }
 
   function turno() {
@@ -225,13 +222,13 @@
     let uci;
     try {
       // Al menos un momento, para que se vea bien la jugada anterior
-      [uci] = await Promise.all([M.rival.pensar(jugadas().map(m => m.from + m.to + (m.promotion || "")), M.nivel), M.tiempo.esperar(700)]);
+      [uci] = await Promise.all([M.rival.pensar(jugadas().map(Reglas.uciDe), M.nivel), M.tiempo.esperar(700)]);
     } catch (e) {
       if (M === yo && !M.fin) ponerEstado("La máquina no funciona en este navegador. Prueba en otra pantalla.", "mal");
       return;
     } finally { if (M === yo) MotorEvaluacion.ceder(false); }
     if (M !== yo || M.fin) return;
-    const m = M.juego.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || undefined });
+    const m = Reglas.moverUci(M.juego, uci);
     await mostrar(m);
     if (M === yo && !M.fin && !acabada()) turno();
   }

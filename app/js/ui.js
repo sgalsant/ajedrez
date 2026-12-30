@@ -60,7 +60,6 @@ if (!Element.prototype.replaceChildren) Element.prototype.replaceChildren = func
     let activo = campos[0], seguro = true;
     const marcar = () => campos.forEach(c => c.classList.toggle("pin-activo", campos.length > 1 && seguro && c === activo));
     campos.forEach(c => { c.setAttribute("inputmode", "none"); c.addEventListener("focus", () => { activo = c; marcar(); }); });
-    const barajar = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
     const rejilla = el("div", { class: "teclado-pin", role: "group", "aria-label": "Teclado para la contraseña" });
     const avisar = () => activo.dispatchEvent(new Event("input", { bubbles: true }));
     const tecla = (txt, accion, clase = "") => el("button", { type: "button", class: "tecla " + clase, tabindex: "-1", onclick: ev => { ev.preventDefault(); accion(); } }, txt);
@@ -94,7 +93,7 @@ if (!Element.prototype.replaceChildren) Element.prototype.replaceChildren = func
 
   /* Contraseña del profesor. Si ya hay una sesión de profesor abierta, no se vuelve a pedir. */
   async function pedirPIN(titulo = "Modo docente") {
-    if (window.App && App.profesorActivo()) { App.renovarSesion(); return true; }
+    if (window.App && App.profesorActivo()) { App.renovarAcceso(); return true; }
     const pin = Store.ajustes().pin;
     const campo = el("input", { type: "password", inputmode: /^\d+$/.test(pin) ? "numeric" : "text", autocomplete: "off", maxlength: 20, class: "pin" });
     const cont = el("div", {}, el("p", {}, "Introduce la contraseña docente."), campo,
@@ -209,5 +208,14 @@ if (!Element.prototype.replaceChildren) Element.prototype.replaceChildren = func
       terminar() { vivo = false; this.cancelar(); }
     };
   }
-  window.UI = { verEnLista, temporizadores, huella, duracion, finCorto, $, $$, esc, el, modal, confirmar, pedirPIN, aviso, fecha, reloj, descargar, descargarBlob, leerArchivo, leerArchivoBinario };
+  /* Copia desordenada de una lista */
+  function barajar(lista) {
+    const a = [...lista];
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+  /* «1 partida», «3 partidas» */
+  const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+
+  window.UI = { barajar, plural, verEnLista, temporizadores, huella, duracion, finCorto, $, $$, esc, el, modal, confirmar, pedirPIN, aviso, fecha, reloj, descargar, descargarBlob, leerArchivo, leerArchivoBinario };
 })();

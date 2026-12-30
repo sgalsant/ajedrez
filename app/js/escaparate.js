@@ -6,15 +6,14 @@
 
   App.pantallas.escaparate = {
     montar(raiz) {
-      const aj = Store.ajustes();
-      const config = Object.assign({}, CONFIG_INICIAL, aj.ultimaConfig, { animacion: "divertido", sonido: false, velocidad: 0.8 });
+      const config = Object.assign(Store.aspecto(), { animacion: "divertido", sonido: false, velocidad: 0.8 });
       const zonaTablero = el("div", { class: "esc-tablero" });
       const info = el("div", { class: "esc-info" });
       const cont = el("div", { class: "escaparate", role: "button", "aria-label": "Toca para empezar" },
         zonaTablero, info,
         el("div", { class: "esc-llamada" }, "👆 Toca la pantalla para jugar"));
       raiz.append(cont);
-      X = { tablero: new Tablero(zonaTablero, { config }), info, tiempo: UI.temporizadores(), vivo: true, orden: barajar(HISTORICAS.map((_, i) => i)), n: 0 };
+      X = { tablero: new Tablero(zonaTablero, { config }), info, tiempo: UI.temporizadores(), vivo: true, orden: UI.barajar(HISTORICAS.map((_, i) => i)), n: 0 };
       // Se sale con un toque (no al desplazarse para leer, que en el móvil no dispara «click») o con el botón
       X.salir = ev => { ev.preventDefault(); ev.stopPropagation(); App.ir("inicio"); };
       cont.append(el("button", { class: "esc-cerrar", onclick: X.salir }, "✕ Volver al menú"));
@@ -66,7 +65,7 @@
         // por orden cronológico (la partida de ejemplo, sin año, al final)
         elegidas = HISTORICAS.map((h, i) => [h, i]).filter(([h]) => f(h) && (!q || sinAcentos([h.titulo, h.blancas, h.negras, h.lugar, h.anio].join(" ")).includes(q)))
           .sort((a, b) => (a[0].anio || 9999) - (b[0].anio || 9999));
-        contador.textContent = `${elegidas.length} ${elegidas.length === 1 ? "partida" : "partidas"}`;
+        contador.textContent = UI.plural(elegidas.length, "partida", "partidas");
         lista.replaceChildren(...elegidas.map(([h]) => {
           const mov = Reglas.soloJugadas(h.jugadas).length;
           return el("div", { class: "historica" },
@@ -89,7 +88,6 @@
     }
   };
 
-  const barajar = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const esperar = ms => (X ? X.tiempo.esperar(ms) : new Promise(() => {}));
 
   function pintarInfo(h) {

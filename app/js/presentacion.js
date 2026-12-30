@@ -8,8 +8,7 @@
 
   App.pantallas.presentacion = {
     montar(raiz) {
-      const aj = Store.ajustes();
-      const config = Object.assign({}, CONFIG_INICIAL, aj.ultimaConfig, { animacion: "divertido", sonido: false, velocidad: 0.9 });
+      const config = Object.assign(Store.aspecto(), { animacion: "divertido", sonido: false, velocidad: 0.9 });
       const fondo = el("div", { class: "pres-fondo", "aria-hidden": "true" });
       const piezas = ["wK", "bQ", "wN", "bR", "wB", "bP", "wQ", "bN", "wR", "bB", "wP", "bK"];
       piezas.forEach((c, i) => fondo.append(el("img", { alt: "", src: rutaPieza(config.piezas, c),
@@ -28,7 +27,7 @@
               el("li", {}, el("span", {}, "♞"), el("div", {}, el("b", {}, "Reta a tu rival"), " en esta pantalla o juega ", el("b", {}, "contra la máquina"), ".")),
               el("li", {}, el("span", {}, "🧩"), el("div", {}, el("b", {}, "Resuelve problemas"), " en solitario o en un duelo.")),
               el("li", {}, el("span", {}, "✎"), el("div", {}, el("b", {}, "Aprende y explica"), " jugadas moviendo las piezas, con flechas y casillas de colores."))),
-            jugadas ? el("p", { class: "pres-dato" }, `Ya se han jugado ${jugadas} ${jugadas === 1 ? "partida" : "partidas"} en esta pantalla.`) : null),
+            jugadas ? el("p", { class: "pres-dato" }, `Ya se han jugado ${UI.plural(jugadas, "partida", "partidas")} en esta pantalla.`) : null),
           el("div", { class: "pres-columna-tablero" }, zona, el("div", { class: "pres-nombre", "aria-live": "polite" }))),
         el("div", { class: "pres-llamada" }, el("span", {}, "👆"), " Toca la pantalla para empezar"),
         el("div", { class: "pres-qr" }, el("span", {}, "También", el("br"), "en tu móvil"), App.imagenQR()));

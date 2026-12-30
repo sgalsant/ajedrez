@@ -172,10 +172,13 @@
         el("p", { class: "nota" }, "Si nadie usa la pantalla, tras el tiempo de inactividad se reproducen partidas históricas, para animar a jugar. Al tocar la pantalla se vuelve al inicio."),
         chips([[true, "Activado"], [false, "Desactivado"]], Store.ajustes().escaparate !== false, v => Store.guardarAjustes({ escaparate: v }))),
       el("div", { class: "seccion" }, el("h2", {}, "Motor de análisis: barra de evaluación y máquina"),
-        el("p", { class: "nota" }, "Sin WebAssembly funciona en cualquier equipo y basta para el aula. Con WebAssembly analiza más posiciones en el mismo tiempo. En los dos casos calcula esta pantalla, sin internet. "
-          + (!MotorEvaluacion.posible ? "Aquí no se puede activar: la aplicación está abierta desde un archivo o el navegador no lo admite."
-            : MotorEvaluacion.posible > 1 ? `Aquí usaría ${MotorEvaluacion.posible} hilos a la vez y dejaría al menos otros dos libres para que la pantalla vaya fluida.` : "Aquí usaría un solo hilo.")),
-        MotorEvaluacion.posible ? chips([[false, "Sin WebAssembly"], [true, "Con WebAssembly"]], !!aj.webassembly, async v => { await Store.guardarAjustes({ webassembly: v }); MotorEvaluacion.reconfigurar(); }) : ""),
+        el("p", { class: "nota" }, "Calcula esta misma pantalla, sin internet. «Automático» basta para el aula. "
+          + (!MotorEvaluacion.posible ? "Aquí solo se puede usar el modo compatible, más lento: la aplicación está abierta desde un archivo o el navegador no admite otro."
+            : (MotorEvaluacion.posible > 1 ? `«Varios hilos» analiza algo más, con más memoria y más consumo: aquí usaría ${MotorEvaluacion.posible} y dejaría al menos otros dos libres para que la pantalla vaya fluida. ` : "")
+              + "«Compatible» es más lento: elígelo solo si el motor da problemas.")),
+        MotorEvaluacion.posible ? chips([["auto", "Automático"], ...(MotorEvaluacion.posible > 1 ? [["hilos", "Varios hilos"]] : []), ["js", "Compatible"]],
+          MotorEvaluacion.posible === 1 && MotorEvaluacion.ajuste() === "hilos" ? "auto" : MotorEvaluacion.ajuste(),
+          async v => { await Store.guardarAjustes({ motor: v }); MotorEvaluacion.reconfigurar(); }) : ""),
       el("div", { class: "seccion" }, el("h2", {}, "Volver al inicio si nadie toca la pantalla"),
         el("p", { class: "nota" }, "Si hay una partida en juego, se pone en pausa y se guarda."),
         chips([[0, "Nunca"], [2, "2 min"], [5, "5 min"], [10, "10 min"], [20, "20 min"]], aj.inactividadMin, v => Store.guardarAjustes({ inactividadMin: v }))),

@@ -1,8 +1,8 @@
-/* Aprender › Aperturas. EN PRUEBAS: solo con el acceso de desarrollo (EN_PRUEBAS, en js/app.js).
+/* Aprender › Aperturas. EN PRUEBAS: solo con el acceso de desarrollo (EN_PRUEBAS, en js/acceso.js).
  * Cada línea se puede mirar (explicada jugada a jugada), repetir (la aplicación mueve por el rival) y seguir contra la máquina.
  * El contenido está en js/aperturas-datos.js y los problemas, en js/aperturas-problemas.js. */
 (function () {
-  const { el } = UI;
+  const { el, plural } = UI;
   const GRUPOS = [["principios", "Primero, los principios"], ["aperturas", "Tres aperturas para empezar"]];
   const hechas = () => Store.ajustes().aperturasHechas || [];
   const clave = (a, n) => a.id + "/" + n;
@@ -16,11 +16,8 @@
       for (const [grupo, titulo] of GRUPOS) cuerpo.append(el("h2", { class: "titulo-quiz" }, titulo),
         el("div", { class: "lecciones" }, ...APERTURAS.filter(a => a.grupo === grupo).map(a => {
           const n = a.lineas.filter((l, i) => h.includes(clave(a, i))).length, toda = n === a.lineas.length;
-          return el("button", { class: "leccion-ficha" + (toda ? " hecha" : ""), onclick: () => App.ir("apertura", { id: a.id }) },
-            el("span", { class: "ico" }, a.ico),
-            el("span", { class: "datos" }, el("b", {}, a.titulo), el("small", {}, a.sub),
-              el("small", { class: "nota" }, `${a.lineas.length} ${a.lineas.length === 1 ? "línea" : "líneas"}${n && !toda ? ` · ${n} ${n === 1 ? "hecha" : "hechas"}` : ""}`)),
-            el("span", { class: "marca" }, toda ? "✓" : "▶"));
+          return Comp.ficha({ ico: a.ico, titulo: a.titulo, marca: toda ? "✓" : "▶", clase: toda ? "hecha" : "", accion: () => App.ir("apertura", { id: a.id }),
+            lineas: [el("small", {}, a.sub), el("small", { class: "nota" }, plural(a.lineas.length, "línea", "líneas") + (n && !toda ? " · " + plural(n, "hecha", "hechas") : ""))] });
         })));
     }
   };
@@ -33,25 +30,18 @@
       if (params.id) ultima = { id: params.id, linea: 0, modo: "mira" };
       const a = ultima && APERTURAS.find(x => x.id === ultima.id);
       if (!a) { App.ir("aperturas"); return; }
-      const { pantalla, cuerpo } = App.pantalla(raiz, a.titulo, { volver: "aperturas" });
-      cuerpo.remove();
-      const zona = el("div", { class: "zona-tablero" }), lateral = el("div", { class: "lateral" });
-      pantalla.append(el("div", { class: "juego visor leccion apertura" }, zona, lateral));
-      const config = Object.assign({}, CONFIG_INICIAL, Store.ajustes().ultimaConfig || {});
-      A = { a, config, ocupado: true, modo: ultima.modo, tiempo: UI.temporizadores() };
+      const { zona, lateral } = Comp.pantallaTablero(raiz, a.titulo, { volver: "aperturas", clase: "leccion apertura" });
+      const config = Store.aspecto();
+      A = { a, config, ocupado: true, modo: ultima.modo, tiempo: UI.temporizadores(), entrenador: Comp.entrenador({ etiqueta: "div" }) };
       A.tablero = new Tablero(zona, { config, interactivo: true,
         puedeMover: (sq, cod) => A.modo === "repite" && !A.ocupado && !A.fin && cod[0] === A.linea.bando,
         destinos: sq => Reglas.destinos(A.juego, sq),
-        alMover: (de, x) => mover(de, x) });
+        alMover: mover });
       A.chips = el("div", { class: "chips chips-apertura" });
-      A.texto = el("div", { class: "texto-leccion", "aria-live": "polite" });
-      A.respuesta = el("div", { class: "respuesta-leccion", role: "status" });
       A.nav = el("div", { class: "navegacion botones-problema botones-leccion" });
       A.lista = el("div", { class: "jugadas" });
       A.mas = el("div", { class: "navegacion mas-apertura" });
-      lateral.append(A.chips,
-        el("div", { class: "entrenador" }, el("span", { class: "cara", "aria-hidden": "true" }, "♞"), el("div", { class: "globo" }, A.texto, A.respuesta)),
-        A.nav, A.lista, A.mas);
+      lateral.append(A.chips, A.entrenador.caja, A.nav, A.lista, A.mas);
       elegirLinea(ultima.linea);
     },
     desmontar() { if (A) { A.tiempo.terminar(); A.tablero.destruir(); A = null; } }
@@ -63,7 +53,7 @@
     for (const [san, t, dibujo] of linea.jugadas) {
       const m = g.move(san), d = (dibujo || "").split(" ").filter(Boolean);
       pos.push({ fen: g.fen(), m, san, t, jaque: Reglas.reyEnJaque(g), mate: g.isCheckmate(),
-        flechas: d.filter(x => x.length === 4).map(x => ({ de: x.slice(0, 2), a: x.slice(2), color: "verde" })),
+        flechas: d.filter(x => x.length === 4).map(x => ({ ...Reglas.casillas(x), color: "verde" })),
         marcas: d.filter(x => x.length === 2).map(x => ({ sq: x, color: "amarillo" })) });
     }
     return pos;
@@ -85,9 +75,9 @@
     A.auto = false;
     if (modo === "mira") {
       A.nav.classList.remove("dos");
-      A.bAtras = el("button", { class: "btn", "aria-label": "Jugada anterior", onclick: () => ver(A.i - 1) }, ["◀", el("span", { class: "largo" }, " Atrás")]);
+      A.bAtras = el("button", { class: "btn", "aria-label": "Jugada anterior", onclick: () => ver(A.i - 1) }, Comp.conIcono("◀", "Atrás"));
       A.bAuto = el("button", { class: "btn", onclick: alternarAuto });
-      A.bInicio = el("button", { class: "btn", "aria-label": "Desde el principio", onclick: () => ver(0) }, ["⏮", el("span", { class: "largo" }, " Principio")]);
+      A.bInicio = el("button", { class: "btn", "aria-label": "Desde el principio", onclick: () => ver(0) }, Comp.conIcono("⏮", "Principio"));
       A.bSeguir = el("button", { class: "btn prim", onclick: () => (A.i < A.pos.length - 1 ? ver(A.i + 1) : elegirModo("repite")) });
       A.nav.replaceChildren(A.bInicio, A.bAtras, A.bAuto, A.bSeguir);
     } else {
@@ -104,8 +94,8 @@
     if (modo === "mira") ver(0); else empezar();
   }
 
-  const responder = (texto, clase = "") => { A.respuesta.className = "respuesta-leccion " + clase; A.respuesta.textContent = texto; };
-  const escribir = (...ts) => A.texto.replaceChildren(...ts.filter(Boolean).map(t => el("p", {}, t)));
+  const responder = (texto, clase) => A.entrenador.responder(texto, clase);
+  const escribir = (...ts) => A.entrenador.texto.replaceChildren(...ts.filter(Boolean).map(t => el("p", {}, t)));
   const conJugada = p => [el("b", {}, Reglas.sanES(p.san) + " "), p.t];
   function pintarLista() {
     Comp.listaJugadas(A.lista, [{}, ...A.pos.slice(1, A.modo === "mira" ? undefined : A.i + 1).map(p => ({ san: p.san }))], A.i, A.modo === "mira" ? ver : null);
@@ -129,7 +119,6 @@
   }
 
   /* ---------- Mira ---------- */
-  const BOTON_AUTO = () => (A.auto ? ["⏸", el("span", { class: "largo" }, " Parar")] : ["▶", el("span", { class: "largo" }, " Automático")]);
   async function ver(i, sola = false) {
     if (!sola) A.auto = false;
     A.tiempo.cancelar();
@@ -139,7 +128,7 @@
     A.bAtras.disabled = A.bInicio.disabled = i === 0;
     A.bAuto.disabled = ult;
     if (ult) A.auto = false;
-    A.bAuto.replaceChildren(...BOTON_AUTO());
+    A.bAuto.replaceChildren(...(A.auto ? Comp.conIcono("⏸", "Parar") : Comp.conIcono("▶", "Automático")));
     A.bAuto.setAttribute("aria-label", A.auto ? "Parar" : "Que las jugadas se hagan solas");
     A.bSeguir.textContent = ult ? "Ahora tú ✋" : i ? "Siguiente ▶" : "Empezar ▶";
     if (!(await colocar(i)) || !A.auto) return;

@@ -44,7 +44,6 @@ h1, h2, h3 { margin: 0; }
   background: #faf8f3; cursor: pointer; font-size: 18px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .btn:active { transform: scale(.97); }
 .btn.prim { background: var(--acento); border-color: var(--acento); color: #fff; font-weight: 600; }
-.btn.peligro { background: var(--peligro); border-color: var(--peligro); color: #fff; }
 .btn.borde-peligro { color: var(--peligro); border-color: #e7b6b2; }
 .btn.peq { min-height: 44px; padding: 0 14px; font-size: 16px; }
 .btn[disabled] { opacity: .45; pointer-events: none; }
@@ -61,7 +60,6 @@ h1, h2, h3 { margin: 0; }
 .inicio .tarjeta .ico { font-size: 58px; line-height: 1; }
 .inicio .tarjeta b { font-size: 28px; display: block; }
 .inicio .tarjeta small { font-size: 16px; opacity: .9; }
-.inicio .reanudar { grid-column: 1 / -1; min-height: 100px; background: #fff; color: var(--tinta); border: 3px solid var(--aviso); flex-direction: row; align-items: center; }
 .inicio .deshabilitada { opacity: .5; pointer-events: none; }
 .pie { text-align: center; color: var(--suave); font-size: 14px; margin-top: 10px; }
 .pie button { background: none; border: none; color: var(--acento); text-decoration: underline; cursor: pointer; font-size: 14px; }
@@ -132,9 +130,6 @@ input.pin { font-size: 32px; letter-spacing: 10px; text-align: center; }
 .t-casillas { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); }
 .t-casilla { position: relative; }
 .t-casilla.claro { background: var(--claro); } .t-casilla.oscuro { background: var(--oscuro); }
-.t-coord { position: absolute; font-size: clamp(10px, 1.3vw, 15px); font-weight: 700; pointer-events: none; }
-.t-coord.fila { top: 3px; left: 4px; } .t-coord.col { bottom: 2px; right: 5px; }
-.t-casilla.claro .t-coord { color: var(--oscuro); } .t-casilla.oscuro .t-coord { color: var(--claro); }
 .t-capa { position: absolute; inset: 0; pointer-events: none; }
 .t-flechas { width: 100%; height: 100%; z-index: 4; }
 .t-fx { z-index: 6; }
@@ -212,7 +207,6 @@ input.pin { font-size: 32px; letter-spacing: 10px; text-align: center; }
 .tabla tr.clic { cursor: pointer; }
 .tabla tr.clic:active { background: #f1ede2; }
 .tabla .pos { font-weight: 800; font-size: 22px; width: 56px; text-align: center; }
-.tabla tr.oro .pos { color: #b8860b; } .tabla tr.plata .pos { color: #7d7d7d; } .tabla tr.bronce .pos { color: #a0522d; }
 .etiqueta { display: inline-block; font-size: 13px; font-weight: 700; border-radius: 6px; padding: 3px 8px; background: #eee; color: var(--suave); margin-left: 6px; }
 .etiqueta.aviso { background: #fde9c8; color: var(--aviso); }
 .etiqueta.ok { background: #d6efdc; color: var(--ok); }
@@ -257,7 +251,6 @@ input.pin { font-size: 32px; letter-spacing: 10px; text-align: center; }
   .inicio .tarjeta { min-height: 118px; padding: 16px; border-radius: 16px; }
   .inicio .tarjeta .ico { font-size: 38px; }
   .inicio .tarjeta b { font-size: 21px; }
-  .inicio .reanudar { min-height: 80px; flex-wrap: wrap; gap: 8px; }
   .jugador-sel { min-height: 76px; }
   .jugador-sel .ficha { width: 42px; height: 42px; }
   .jugador-sel b { font-size: 19px; }
@@ -288,7 +281,7 @@ input.pin { font-size: 32px; letter-spacing: 10px; text-align: center; }
 }
 
 /* ---------- «Uno en cada extremo» (pantalla de pared): tablero girado, todo lo demás derecho ---------- */
-.tablero.derechas .t-pieza img, .tablero.derechas .t-coord, .tablero.derechas .t-banner span { transform: rotate(var(--contra)); }
+.tablero.derechas .t-pieza img, .tablero.derechas .t-banner span { transform: rotate(var(--contra)); }
 .juego.extremos { overflow: hidden; }
 .juego.extremos .extremo { min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; }
 .juego.extremos .giro { width: 100%; }
@@ -403,7 +396,6 @@ body.barra-oculta .juego.extremos .extremo:first-child, body.barra-oculta .juego
 .con-rotulos .t-borde.arriba span:nth-child(4), .con-rotulos .t-borde.abajo span:nth-child(4) { transform: translateX(-1.9cqw); }
 .con-rotulos .t-borde.arriba span:nth-child(5), .con-rotulos .t-borde.abajo span:nth-child(5) { transform: translateX(1.9cqw); }
 .tablero-marco.derechas .t-borde span { transform: rotate(var(--contra)); }
-.t-coord { display: none; }
 
 /* ---------- Menú de inicio: «Jugar» como tarjeta principal; Torneo y Tutorial desactivados ---------- */
 .inicio { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -481,11 +473,6 @@ body.sesion-profesor #marca { background: linear-gradient(135deg, #1d4f8c, #8a5a
 }
 
 /* ---------- Partidas en pausa en el inicio ---------- */
-.inicio .reanudar.pausadas { display: flex; flex-direction: column; align-items: stretch; gap: 8px; cursor: default; padding: 16px 18px; text-align: left; }
-.cabecera-pausadas { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.cabecera-pausadas .ico { font-size: 34px !important; }
-.cabecera-pausadas b { font-size: 22px; }
-.cabecera-pausadas small { color: var(--suave); }
 .fila-pausada { display: flex; gap: 8px; align-items: stretch; }
 .fila-pausada .retomar { flex: 1; display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; align-items: center; gap: 2px 12px; text-align: left;
   padding: 8px 12px; border-radius: 12px; border: 1px solid var(--linea); background: #faf8f3; cursor: pointer; min-height: 60px; }
@@ -494,7 +481,6 @@ body.sesion-profesor #marca { background: linear-gradient(135deg, #1d4f8c, #8a5a
 .fila-pausada .detalle { grid-row: 2; font-size: 14px; color: var(--suave); }
 .fila-pausada .retomar .btn { grid-row: 1 / span 2; grid-column: 2; pointer-events: none; }
 .fila-pausada > .btn { min-width: 52px; }
-.ver-todas { align-self: flex-start; }
 /* «Jugar»: rey blanco y dama negra, cada cual en su mitad */
 .inicio .tarjeta.principal { position: relative; overflow: hidden; gap: 6px; background: linear-gradient(205deg, #58b874 0, #3f9f5d 39.8%, #17652f 40%, #0f4f24 100%); }
 .inicio .tarjeta.principal .duelo { display: flex; justify-content: space-between; align-items: center; }
@@ -638,7 +624,6 @@ body.sesion-profesor #marca { background: linear-gradient(135deg, #1d4f8c, #8a5a
 /* ---------- Tablas del profesor con menú de acciones ---------- */
 .tabla-acciones td.acciones { width: 1%; text-align: right; white-space: nowrap; }
 .tabla-acciones td.acciones .btn { min-width: 52px; font-size: 22px; line-height: 1; padding: 6px 12px; }
-.tabla-acciones tr.inactivo { opacity: .55; }
 .menu-acciones { display: flex; flex-direction: column; gap: 10px; min-width: min(420px, 80vw); }
 .menu-acciones .btn { justify-content: flex-start; text-align: left; font-size: 18px; min-height: 52px; }
 @media (max-width: 700px) {

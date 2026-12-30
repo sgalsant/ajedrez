@@ -42,7 +42,7 @@
   const bifurcaciones = n => Math.max(0, n.hijos.length - 1) + n.hijos.reduce((t, h) => t + bifurcaciones(h), 0);
   function resumen(pasos) {
     const raiz = desde(pasos), n = cuenta(raiz), b = bifurcaciones(raiz);
-    return `${n} ${n === 1 ? "paso" : "pasos"}${b ? ` · ${b} ${b === 1 ? "alternativa" : "alternativas"}` : ""}`;
+    return UI.plural(n, "paso", "pasos") + (b ? " · " + UI.plural(b, "alternativa", "alternativas") : "");
   }
 
   /* Lista de pasos: cada alternativa, sangrada debajo del paso al que sustituye */

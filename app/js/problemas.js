@@ -9,7 +9,8 @@
  * la aplicación y a partir de ahí resuelve el alumno, con el color que queda con el turno.
  */
 (function () {
-  const { el, esc } = UI;
+  const { el, esc, plural } = UI;
+  const { uciDe, moverUci } = Reglas;
 
   const NIVELES = [
     { id: 1, nombre: "Iniciación", sub: "Para empezar", desde: 0, hasta: 900, color: "#2e8b57", ico: "🌱" },
@@ -124,7 +125,7 @@
               el("span", { class: "nivel-datos" }, `${probs.length} problemas · resueltos ${e.conseguidos}`)));
         })),
         el("p", { class: "nota totales-problemas" }, total.intentos
-          ? `En esta pantalla: ${total.intentos} ${total.intentos === 1 ? "intento" : "intentos"} y ${total.resueltos} ${total.resueltos === 1 ? "problema resuelto" : "problemas resueltos"}.`
+          ? `En esta pantalla: ${plural(total.intentos, "intento", "intentos")} y ${plural(total.resueltos, "problema resuelto", "problemas resueltos")}.`
           : "Todavía nadie ha intentado ningún problema en esta pantalla."),
         el("p", { class: "nota" }, "Problemas de la base de datos de Lichess (lichess.org), de dominio público."));
     }
@@ -136,18 +137,14 @@
       // Desde una apertura: sus problemas, de más fácil a más difícil y sin contar en las estadísticas
       const ap = params.apertura, grupo = ap ? APERTURAS_PROBLEMAS[ap.id] : null;
       const nivel = grupo ? { nombre: ap.titulo } : NIVELES.find(n => n.id === params.nivel) || NIVELES[0];
-      const config = Object.assign({}, CONFIG_INICIAL, Store.ajustes().ultimaConfig || {});
-      const { pantalla, cuerpo } = App.pantalla(raiz, `Problemas · ${nivel.nombre}`, { volver: grupo ? "apertura" : "problemas" });
-      cuerpo.remove();
-      const zona = el("div", { class: "zona-tablero" });
-      const lateral = el("div", { class: "lateral" });
-      pantalla.append(el("div", { class: "juego visor problema" }, zona, lateral));
+      const config = Store.aspecto();
+      const { zona, lateral } = Comp.pantallaTablero(raiz, `Problemas · ${nivel.nombre}`, { volver: grupo ? "apertura" : "problemas", clase: "problema" });
       P = { nivel, grupo, config, zona, ocupado: true, tiempo: UI.temporizadores(), vistos: new Set(), conSolucion: new Set() };
       P.tablero = new Tablero(zona, {
         config, interactivo: true,
         puedeMover: (sq, cod) => !P.ocupado && !P.fin && cod[0] === P.color,
         destinos: sq => Reglas.destinos(P.juego, sq),
-        alMover: (de, a) => jugar(de, a)
+        alMover: jugar
       });
       P.info = el("div", { class: "info-partida info-problema" });
       P.estado = el("div", { class: "estado-problema" });
@@ -188,13 +185,10 @@
     return pool[Math.floor(Math.random() * pool.length)] || deNivel(P.nivel.id)[0];
   }
 
-  const uciDe = m => m.from + m.to + (m.promotion || "");
-  const moverUci = (juego, uci) => juego.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || undefined });
-
   async function mostrar(m, animar = true) {
     P.tablero.marcarUltima(m.from, m.to);
     P.tablero.marcarJaque(Reglas.reyEnJaque(P.juego));
-    await P.tablero.ponerPosicion(P.juego.fen(), animar ? { pista: { de: m.from, a: m.to, promocion: m.promotion || null } } : { animar: false });
+    await P.tablero.ponerPosicion(P.juego.fen(), animar ? Reglas.animada(m) : { animar: false });
   }
 
   function ponerEstado(texto, tipo = "") {
@@ -243,7 +237,7 @@
     if (P.grupo) { P.datos.textContent = `Problema ${P.grupo.indexOf(P.p) + 1} de ${P.grupo.length} de esta apertura.`; return; }
     const r = registro(P.p[0]) || {};
     P.datos.textContent = r.intentos
-      ? `Este problema se ha intentado ${r.intentos} ${r.intentos === 1 ? "vez" : "veces"} y se ha resuelto ${r.resueltos || 0} ${r.resueltos === 1 ? "vez" : "veces"}.`
+      ? `Este problema se ha intentado ${plural(r.intentos, "vez", "veces")} y se ha resuelto ${plural(r.resueltos || 0, "vez", "veces")}.`
       : "Nadie ha intentado todavía este problema en esta pantalla.";
   }
 
@@ -262,13 +256,9 @@
   async function jugar(de, a) {
     if (!P || P.ocupado || P.fin) return;
     P.ocupado = true;
-    const promocion = await Comp.promocionDe(P.juego, de, a, P.config.piezas);
+    const m = await Comp.hacerJugada(P.juego, de, a, P.config.piezas);
     if (!P) return;
-    P.ocupado = false;
-    if (promocion === null) { P.tablero.recolocar(); return; }
-    let m;
-    try { m = P.juego.move({ from: de, to: a, promotion: promocion }); } catch (e) { P.tablero.recolocar(); return; }
-    P.ocupado = true;
+    if (!m) { P.ocupado = false; P.tablero.recolocar(); return; }
     botones();
     P.tablero.setFlechas([], []);
     contarIntento();
@@ -330,13 +320,13 @@
   /* Primera pulsación: marca la pieza que hay que mover; segunda: dibuja la jugada. */
   function pista() {
     if (!P || P.ocupado || P.fin) return;
-    const uci = P.sol[P.k];
+    const j = Reglas.casillas(P.sol[P.k]);
     P.nPista++;
     if (P.nPista === 1) {
-      P.tablero.setFlechas([], [{ sq: uci.slice(0, 2), color: "amarillo" }]);
+      P.tablero.setFlechas([], [{ sq: j.de, color: "amarillo" }]);
       ponerEstado("💡 Mueve la pieza marcada.", "turno");
     } else {
-      P.tablero.setFlechas([{ de: uci.slice(0, 2), a: uci.slice(2, 4), color: "verde" }], []);
+      P.tablero.setFlechas([{ ...j, color: "verde" }], []);
       ponerEstado("💡 Haz la jugada de la flecha.", "turno");
     }
   }
@@ -367,5 +357,5 @@
     mateFinal({ confeti: false });
   }
 
-  window.Problemas = { comentariosDe, NIVELES, nivelDe, lista, deNivel, estadisticas, etiquetaTemas, NOMBRE_TEMA, moverUci, uciDe };
+  window.Problemas = { comentariosDe, NIVELES, nivelDe, lista, deNivel, estadisticas, etiquetaTemas, NOMBRE_TEMA };
 })();

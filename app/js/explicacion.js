@@ -1,7 +1,7 @@
 /* Modo explicación: colocar piezas, mover con reglas o libremente, flechas y marcas,
  * mejor jugada, pasos con bifurcaciones (js/arbol.js), navegación y guardado. No hay comentarios: los de versiones anteriores se borran al abrir (js/store.js). */
 (function () {
-  const { el, esc } = UI;
+  const { el } = UI;
   const SIMBOLO = { wK: "♔", wQ: "♕", wR: "♖", wB: "♗", wN: "♘", wP: "♙", bK: "♚", bQ: "♛", bR: "♜", bB: "♝", bN: "♞", bP: "♟" };
   const VACIO = "8/8/8/8/8/8/8/8 w - - 0 1";
   let E = null;
@@ -20,7 +20,7 @@
 
   /* Juego para comprobar movimientos en la posición actual. Admite posiciones incompletas
      (por ejemplo, solo una torre para explicar cómo se mueve). */
-  function juegoDe(fen) { try { return Reglas.crearJuego(fen, { skipValidation: true }); } catch (e) { return null; } }
+  function juegoDe(fen) { try { return Reglas.posicion(fen); } catch (e) { return null; } }
   const juegoActual = () => juegoDe(pasoActual().fen);
   const hayDosReyes = mapa => Object.values(mapa).includes("wK") && Object.values(mapa).includes("bK");
 
@@ -76,12 +76,11 @@
 
   App.pantallas.explicacion = {
     async montar(raiz, params) {
-      const aj = Store.ajustes();
       let rec;
       if (params.abrir) rec = JSON.parse(JSON.stringify(Store.obtener("explicaciones", params.abrir)));
       else if (params.registro) rec = params.registro;
       else rec = Object.assign(nuevaExplicacion(params.fen || Reglas.DEFAULT_POSITION, params.titulo || ""), { orientacion: params.orientacion || "w" });
-      const config = Object.assign({}, CONFIG_INICIAL, rec.config || params.config || aj.ultimaConfig);
+      const config = Store.aspecto(rec.config || params.config);
       const linea = Arbol.linea(Arbol.desde(rec.pasos));
       E = { rec, linea, i: linea.length - 1, conMejor: false, mejor: null, vistas: new Map(), toque: null, herramienta: "mover", pieza: "wQ", colorFlecha: "verde", config, sucio: false };
       if (rec.pasos.length === 1 && rec.pasos[0].fen !== Reglas.DEFAULT_POSITION) E.i = 0;
@@ -265,7 +264,7 @@
         if (!sigue()) return;
         pedido.pensando = false;
         if (/^[a-h][1-8][a-h][1-8]/.test(uci || "")) {
-          const de = uci.slice(0, 2), a = uci.slice(2, 4);
+          const { de, a } = Reglas.casillas(uci);
           try { pedido.texto = Reglas.sanES(j.move({ from: de, to: a, promotion: uci[4] || undefined }).san); } catch (e) { pedido.texto = `${de} → ${a}`; }
           pedido.flecha = { de, a, color: "mejor" };
           E.vistas.set(fen, pedido);   // al volver a esta posición, se señala sin esperar
@@ -329,13 +328,10 @@
     if (!razon) {
       const j = juegoDe(fenParaMover(fen, mapaDe(fen)[de][0]));
       if (!j) { E.tablero.recolocar(); return; }
-      const promocion = await Comp.promocionDe(j, de, a, E.config.piezas);
-      if (promocion === null) { E.tablero.recolocar(); return; }
-      const num = j.moveNumber();
-      let m;
-      try { m = j.move({ from: de, to: a, promotion: promocion }); } catch (e) { E.tablero.recolocar(); return; }
+      const num = j.moveNumber(), m = await Comp.hacerJugada(j, de, a, E.config.piezas);
+      if (!m) { E.tablero.recolocar(); return; }
       const etiqueta = (m.color === "w" ? `${num}. ` : `${num}… `) + Reglas.sanES(m.san);
-      anadirPaso({ fen: j.fen(), etiqueta, tipo: "jugada", legal: true, san: m.san, pista: { de: m.from, a: m.to, promocion: m.promotion || null } });
+      anadirPaso({ fen: j.fen(), etiqueta, tipo: "jugada", legal: true, san: m.san, ...Reglas.animada(m) });
       await mostrarPaso(true, { de: m.from, a: m.to });
       if (hayDosReyes(mapaDe(j.fen())) && j.isCheckmate()) E.tablero.efectoMate(Reglas.casillaRey(j, j.turn()));
       else if (hayDosReyes(mapaDe(j.fen())) && j.inCheck()) Sonido.tocar("jaque");

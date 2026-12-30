@@ -1,10 +1,9 @@
 /* Aprender: tutorial interactivo (lecciones cortas con desafíos en el tablero), acceso a las partidas históricas y al quiz (js/quiz.js).
  * El contenido está en js/lecciones.js. Todo por escrito, sin voz. */
 (function () {
-  const { el } = UI;
+  const { el, plural } = UI;
   const retos = l => l.pasos.filter(p => p.tipo !== "ver").length;
   const hechas = () => Store.ajustes().leccionesHechas || [];
-  const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 
   App.pantallas.aprender = {
     montar(raiz) {
@@ -12,23 +11,16 @@
       const n = hechas().length, total = LECCIONES.length;
       // Lo que está en pruebas pide la clave al tocarlo
       const abrir = async parte => { if (App.disponible(parte) || await App.pedirDesarrollo()) App.ir(parte); };
+      const tarjeta = (clase, color, ico, titulo, sub, datos, accion) =>
+        el("button", { class: "tarjeta " + clase, style: `background:${color}`, onclick: accion },
+          el("span", { class: "ico" }, ico),
+          el("div", {}, el("b", {}, titulo), el("small", {}, sub), el("span", { class: "nivel-datos" }, datos)));
+      const aperturas = App.disponible("aperturas");
       cuerpo.append(el("div", { class: "niveles opciones-aprender" },
-        el("button", { class: "tarjeta", style: "background:#1f7a6c", onclick: () => App.ir("tutorial") },
-          el("span", { class: "ico" }, "🎓"),
-          el("div", {}, el("b", {}, "Tutorial"), el("small", {}, "Aprende a jugar desde cero, paso a paso"),
-            el("span", { class: "nivel-datos" }, n ? `${n} de ${total} lecciones` : `${total} lecciones`))),
-        el("button", { class: "tarjeta historicas", style: "background:#7a3fa0", onclick: () => App.ir("historicas") },
-          el("span", { class: "ico" }, "✨"),
-          el("div", {}, el("b", {}, "Partidas históricas"), el("small", {}, "Mira cómo se jugaron las más famosas"),
-            el("span", { class: "nivel-datos" }, `${HISTORICAS.length} partidas`))),
-        el("button", { class: "tarjeta quiz", style: "background:#a8620a", onclick: () => App.ir("quiz") },
-          el("span", { class: "ico" }, "❓"),
-          el("div", {}, el("b", {}, "Quiz"), el("small", {}, "Comprueba lo que has aprendido"),
-            el("span", { class: "nivel-datos" }, `${PREGUNTAS.length} preguntas`))),
-        el("button", { class: "tarjeta aperturas", style: "background:#8a3b52", onclick: () => abrir("aperturas") },
-          el("span", { class: "ico" }, "🚀"),
-          el("div", {}, el("b", {}, "Aperturas"), el("small", {}, App.disponible("aperturas") ? "Empieza bien la partida" : "Próximamente"),
-            el("span", { class: "nivel-datos" }, App.disponible("aperturas") ? `${APERTURAS.length} temas` : "🔒 En pruebas")))));
+        tarjeta("", "#1f7a6c", "🎓", "Tutorial", "Aprende a jugar desde cero, paso a paso", n ? `${n} de ${total} lecciones` : `${total} lecciones`, () => App.ir("tutorial")),
+        tarjeta("historicas", "#7a3fa0", "✨", "Partidas históricas", "Mira cómo se jugaron las más famosas", `${HISTORICAS.length} partidas`, () => App.ir("historicas")),
+        tarjeta("quiz", "#a8620a", "❓", "Quiz", "Comprueba lo que has aprendido", `${PREGUNTAS.length} preguntas`, () => App.ir("quiz")),
+        tarjeta("aperturas", "#8a3b52", "🚀", "Aperturas", aperturas ? "Empieza bien la partida" : "Próximamente", aperturas ? `${APERTURAS.length} temas` : "🔒 En pruebas", () => abrir("aperturas"))));
     }
   };
 
@@ -40,11 +32,12 @@
         el("div", { class: "fila cabecera-tutorial" },
           el("p", { class: "nota" }, `${plural(LECCIONES.length, "lección", "lecciones")} cortas y ${LECCIONES.reduce((s, l) => s + retos(l), 0)} desafíos. Puedes ir en orden o empezar por la que quieras.`),
           h.length ? el("button", { class: "btn", onclick: async () => { await Store.guardarAjustes({ leccionesHechas: [] }); App.ir("tutorial"); } }, "↺ Empezar de cero") : null),
-        el("div", { class: "lecciones" }, ...LECCIONES.map((l, i) =>
-          el("button", { class: "leccion-ficha" + (h.includes(l.id) ? " hecha" : "") + (i === sig ? " siguiente" : ""), onclick: () => App.ir("leccion", { id: l.id }) },
-            el("span", { class: "ico" }, l.ico),
-            el("span", { class: "datos" }, el("b", {}, `${i + 1}. ${l.titulo}`), el("small", {}, l.sub), el("small", { class: "nota" }, plural(retos(l), "desafío", "desafíos"))),
-            el("span", { class: "marca" }, h.includes(l.id) ? "✓" : i === sig ? "▶" : "")))));
+        el("div", { class: "lecciones" }, ...LECCIONES.map((l, i) => {
+          const hecha = h.includes(l.id);
+          return Comp.ficha({ ico: l.ico, titulo: `${i + 1}. ${l.titulo}`, marca: hecha ? "✓" : i === sig ? "▶" : "",
+            lineas: [el("small", {}, l.sub), el("small", { class: "nota" }, plural(retos(l), "desafío", "desafíos"))],
+            clase: hecha ? "hecha" : i === sig ? "siguiente" : "", accion: () => App.ir("leccion", { id: l.id }) });
+        })));
     }
   };
 
@@ -54,26 +47,20 @@
   App.pantallas.leccion = {
     montar(raiz, params) {
       const i = Math.max(0, LECCIONES.findIndex(l => l.id === params.id)), leccion = LECCIONES[i];
-      const { pantalla, cuerpo } = App.pantalla(raiz, `${i + 1}. ${leccion.titulo}`, { volver: "tutorial" });
-      cuerpo.remove();
-      const zona = el("div", { class: "zona-tablero" }), lateral = el("div", { class: "lateral" });
-      pantalla.append(el("div", { class: "juego visor leccion" }, zona, lateral));
-      const config = Object.assign({}, CONFIG_INICIAL, Store.ajustes().ultimaConfig || {});
-      T = { i, leccion, n: 0, ocupado: true, config, tiempo: UI.temporizadores() };
+      const { zona, lateral } = Comp.pantallaTablero(raiz, `${i + 1}. ${leccion.titulo}`, { volver: "tutorial", clase: "leccion" });
+      const config = Store.aspecto();
+      T = { i, leccion, n: 0, ocupado: true, config, tiempo: UI.temporizadores(), entrenador: Comp.entrenador() };
       T.tablero = new Tablero(zona, { config, interactivo: true,
         puedeMover: (sq, cod) => !T.ocupado && !T.hecho && cod[0] === "w" && !["ver", "tocar"].includes(paso().tipo) && (!paso().pieza || paso().pieza === cod[1]),
         destinos: sq => Reglas.destinos(T.juego, sq),
-        alTocarCasilla: sq => tocar(sq),
-        alMover: (de, a) => mover(de, a) });
+        alTocarCasilla: tocar,
+        alMover: mover });
       T.puntos = el("div", { class: "progreso-leccion" });
-      T.texto = el("p", { class: "texto-leccion", "aria-live": "polite" });
-      T.respuesta = el("div", { class: "respuesta-leccion", role: "status" });
-      T.bAtras = el("button", { class: "btn", "aria-label": "Paso anterior", onclick: () => cargar(T.n - 1) }, ["◀", el("span", { class: "largo" }, " Atrás")]);
-      T.bPista = el("button", { class: "btn b-pista", "aria-label": "Pista", onclick: pista }, ["💡", el("span", { class: "largo" }, " Pista")]);
-      T.bRepetir = el("button", { class: "btn", "aria-label": "Repetir", onclick: () => cargar(T.n) }, ["↺", el("span", { class: "largo" }, " Repetir")]);
+      T.bAtras = el("button", { class: "btn", "aria-label": "Paso anterior", onclick: () => cargar(T.n - 1) }, Comp.conIcono("◀", "Atrás"));
+      T.bPista = el("button", { class: "btn b-pista", "aria-label": "Pista", onclick: pista }, Comp.conIcono("💡", "Pista"));
+      T.bRepetir = el("button", { class: "btn", "aria-label": "Repetir", onclick: () => cargar(T.n) }, Comp.conIcono("↺", "Repetir"));
       T.bSeguir = el("button", { class: "btn prim", onclick: seguir }, "Siguiente ▶");
-      lateral.append(T.puntos,
-        el("div", { class: "entrenador" }, el("span", { class: "cara", "aria-hidden": "true" }, "♞"), el("div", { class: "globo" }, T.texto, T.respuesta)),
+      lateral.append(T.puntos, T.entrenador.caja,
         el("div", { class: "navegacion botones-problema botones-leccion" }, T.bAtras, T.bPista, T.bRepetir, T.bSeguir));
       cargar(0);
     },
@@ -81,10 +68,14 @@
   };
 
   const paso = () => T.leccion.pasos[T.n];
-  const poner = fen => { T.fen = fen; T.juego = Reglas.crearJuego(fen, { skipValidation: true }); };
+  const poner = fen => { T.fen = fen; T.juego = Reglas.posicion(fen); };
   const jaque = () => (Reglas.casillaRey(T.juego, T.juego.turn()) ? Reglas.reyEnJaque(T.juego) : null);
   const enemigas = () => T.juego.board().flat().filter(c => c && c.color === "b" && c.type !== "k").map(c => c.square);
-  const responder = (texto, clase = "") => { T.respuesta.className = "respuesta-leccion " + clase; T.respuesta.textContent = texto; };
+  const responder = (texto, clase) => T.entrenador.responder(texto, clase);
+  /* ¿Sigue abierto el mismo paso? Se comprueba después de cada espera */
+  const sigue = clave => !!T && T.clave === clave;
+  /* El rival no juega: vuelve a tocar a las blancas */
+  const paraBlancas = fen => { const f = fen.split(" "); f[1] = "w"; f[3] = "-"; return f.join(" "); };
 
   async function cargar(n) {
     T.tiempo.cancelar();
@@ -95,7 +86,7 @@
     poner(p.fen);
     T.puntos.replaceChildren(...T.leccion.pasos.map((x, k) => el("span", { class: (k < T.n ? "pasado" : k === T.n ? "actual" : "") + (x.tipo === "ver" ? " lectura" : "") })));
     T.puntos.setAttribute("aria-label", `Paso ${T.n + 1} de ${T.leccion.pasos.length}`);
-    T.texto.textContent = p.t;
+    T.entrenador.texto.textContent = p.t;
     responder("");
     T.tablero.limpiarEfectos(); T.tablero.deseleccionar();
     T.tablero.setFlechas(p.flechas || [], p.marcas || []);
@@ -103,7 +94,7 @@
     T.tablero.marcarUltima(null, null); T.tablero.marcarJaque(null);
     botones();
     await T.tablero.ponerPosicion(p.fen, { animar: false, sonido: false });
-    if (!T || T.clave !== clave) return;
+    if (!sigue(clave)) return;
     T.tablero.marcarJaque(jaque());
     T.ocupado = false; botones();
   }
@@ -134,45 +125,44 @@
     if (T.ocupado || T.hecho) return;
     const p = paso(), clave = T.clave, antes = T.fen;
     T.ocupado = true;
-    const promocion = await Comp.promocionDe(T.juego, de, a, T.config.piezas);
-    if (!T || T.clave !== clave) return;
-    let m;
-    try { if (promocion !== null) m = T.juego.move({ from: de, to: a, promotion: promocion }); } catch (e) { m = null; }
+    const m = await Comp.hacerJugada(T.juego, de, a, T.config.piezas);
+    if (!sigue(clave)) return;
     if (!m) { T.ocupado = false; T.tablero.recolocar(); return; }
     botones();
     const uci = m.from + m.to;
     const bien = p.tipo === "serie" ? uci === p.sol[T.k]
-      : p.tipo === "jugada" ? (p.sol ? p.sol.includes(uci) : p.cond === "mate" ? T.juego.isCheckmate() : p.cond === "jaque" ? T.juego.inCheck() : true) : true;
+      : p.tipo !== "jugada" ? true
+      : p.sol ? p.sol.includes(uci) : Reglas.cumple(p.cond, T.juego);
     const ahogado = p.cond === "mate" && T.juego.isStalemate();
     if (T.k === 0) T.tablero.setFlechas([], []);
     if (bien) { T.metas = T.metas.filter(s => s !== m.to); T.tablero.setEstrellas(T.metas); }
     T.tablero.marcarUltima(m.from, m.to);
     T.tablero.marcarJaque(jaque());
-    await T.tablero.ponerPosicion(T.juego.fen(), { pista: { de: m.from, a: m.to, promocion: m.promotion || null } });
-    if (!T || T.clave !== clave) return;
+    await T.tablero.ponerPosicion(T.juego.fen(), Reglas.animada(m));
+    if (!sigue(clave)) return;
     if (!bien) {
-      responder(ahogado ? "¡Rey ahogado! No está en jaque y no puede mover: serían tablas." : p.mal || (p.cond === "jaque" ? "Eso no es jaque. Prueba otra jugada." : p.cond === "mate" ? "Todavía no es mate. Prueba otra jugada." : "Esa no es. Prueba otra vez."), "mal");
+      const fallo = { jaque: "Eso no es jaque. Prueba otra jugada.", mate: "Todavía no es mate. Prueba otra jugada." }[p.cond] || "Esa no es. Prueba otra vez.";
+      responder(ahogado ? "¡Rey ahogado! No está en jaque y no puede mover: serían tablas." : p.mal || fallo, "mal");
       await esperar(1300);
-      if (!T || T.clave !== clave) return;
+      if (!sigue(clave)) return;
       poner(antes);
       T.tablero.marcarUltima(null, null);
       await T.tablero.ponerPosicion(antes, { animar: false, sonido: false });
-      if (!T || T.clave !== clave) return;
+      if (!sigue(clave)) return;
       T.tablero.marcarJaque(jaque());
       T.ocupado = false; botones();
       return;
     }
     responder("");
     T.k++;
-    const mate = T.juego.isCheckmate(), quedan = p.tipo === "estrellas" ? T.metas.length : p.tipo === "capturar" ? enemigas().length : p.tipo === "serie" ? p.sol.length - T.k : 0;
-    if (!quedan) {
+    const mate = T.juego.isCheckmate();
+    const quedan = { estrellas: () => T.metas.length, capturar: () => enemigas().length, serie: () => p.sol.length - T.k }[p.tipo];
+    if (!quedan || !quedan()) {
       conseguido();
       if (mate) T.tablero.efectoMate(Reglas.casillaRey(T.juego, "b"));
       return;
     }
-    // El rival no juega: vuelve a tocar a las blancas
-    const f = T.juego.fen().split(" "); f[1] = "w"; f[3] = "-";
-    poner(f.join(" "));
+    poner(paraBlancas(T.juego.fen()));
     T.ocupado = false; botones();
   }
 
@@ -182,13 +172,12 @@
     for (let d = 0; d < 6 && nivel.length; d++) {
       const otro = [];
       for (const [f, primera] of nivel) {
-        const g = Reglas.crearJuego(f, { skipValidation: true });
-        for (const m of g.moves({ verbose: true })) {
+        for (const m of Reglas.posicion(f).moves({ verbose: true })) {
           if (pieza && m.piece.toUpperCase() !== pieza) continue;
           const ini = primera || { de: m.from, a: m.to };
           if (metas.includes(m.to)) return ini;
-          const q = m.after.split(" "); q[1] = "w"; q[3] = "-";
-          if (!vistos.has(q[0])) { vistos.add(q[0]); otro.push([q.join(" "), ini]); }
+          const piezas = m.after.split(" ")[0];
+          if (!vistos.has(piezas)) { vistos.add(piezas); otro.push([paraBlancas(m.after), ini]); }
         }
       }
       nivel = otro;
@@ -201,13 +190,12 @@
     const p = paso();
     if (p.tipo === "tocar") { T.tablero.setFlechas([], [{ sq: p.sol, color: "amarillo" }]); return; }
     let j = null;
-    if (p.tipo === "serie") j = { de: p.sol[T.k].slice(0, 2), a: p.sol[T.k].slice(2, 4) };
-    else if (p.sol) j = { de: p.sol[0].slice(0, 2), a: p.sol[0].slice(2, 4) };
+    if (p.sol) j = Reglas.casillas(p.tipo === "serie" ? p.sol[T.k] : p.sol[0]);
     else if (p.tipo === "jugada") {
-      const m = T.juego.moves({ verbose: true }).find(x => { const g = Reglas.crearJuego(x.after, { skipValidation: true }); return p.cond === "mate" ? g.isCheckmate() : p.cond === "jaque" ? g.inCheck() : true; });
+      const m = Reglas.buscarJugada(T.juego, (_, g) => Reglas.cumple(p.cond, g));
       j = m && { de: m.from, a: m.to };
     } else j = camino(T.fen, p.tipo === "estrellas" ? T.metas : enemigas(), p.pieza);
-    if (j) T.tablero.setFlechas([{ de: j.de, a: j.a, color: "amarillo" }], []);
+    if (j) T.tablero.setFlechas([{ ...j, color: "amarillo" }], []);
   }
 
   async function seguir() {

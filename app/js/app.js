@@ -1,15 +1,10 @@
-/* Arranque, navegación entre pantallas, pantalla de inicio, inactividad y créditos. */
+/* Arranque, navegación entre pantallas, pantalla de inicio, inactividad y créditos.
+ * Otros archivos completan App: acceso.js (modo docente y partes en pruebas) e instalar.js. */
 (function () {
-  const { el, esc } = UI;
+  const { el, esc, plural } = UI;
   const pantallas = {};
-  const SESION_MS = 60000;
   const PARAMS = new URLSearchParams(location.search);
   const MESA = /^[12]$/.test(PARAMS.get("mesa") || "") ? PARAMS.get("mesa") : null;   // mitad de la pantalla de dos tableros
-  /* Partes sin validar: al tocarlas en «Aprender» se pide la clave de desarrollo. Para abrir una a todo el mundo, quitarla de aquí.
-     A cada una, las pantallas que la forman. */
-  const EN_PRUEBAS = { aperturas: ["aperturas", "apertura"] };
-  const DESARROLLO_MS = 15 * 60000;   // sin tocar la pantalla
-  const COMPROBAR = "https://ajedrez.sgalsant.workers.dev/api/desarrollo";
   let actual = null;
 
   const breves = () => { try { return parseInt(localStorage.getItem("ajedrez-breves")) || 0; } catch (e) { return 0; } };
@@ -27,14 +22,13 @@
         const nombre = document.querySelector(".marca-nombre");
         if (nombre) nombre.textContent = "Tablero " + MESA;
       }
-      const medirMarca = () => document.documentElement.style.setProperty("--ancho-marca", document.getElementById("marca").offsetWidth + "px");
-      medirMarca();
+      App.medirMarca();
       const boton = document.getElementById("marca-boton");
       if (MESA) boton.title = "Ir al inicio";
       boton.addEventListener("click", () => App.irPortada());
-      window.addEventListener("resize", medirMarca);
+      window.addEventListener("resize", App.medirMarca);
       const logo = document.getElementById("marca-logo");
-      if (logo) logo.addEventListener("load", medirMarca);
+      if (logo) logo.addEventListener("load", App.medirMarca);
       await Store.iniciar();
       // Si se dejó activado el modo de dos tableros y la pantalla es grande, se vuelve a él
       if (!MESA && Store.ajustes().modoDos && Store.ajustes().dosTableros !== "nunca" && App.caben2()) { location.replace("dos.html"); return; }
@@ -42,13 +36,7 @@
       this.aplicarDiseno();
       document.body.classList.toggle("barra-oculta", !!Store.ajustes().barraOculta);
       document.body.append(el("button", { id: "mostrar-barra", title: "Mostrar la barra", onclick: () => App.mostrarBarra(true) }, "▾ Menú"));
-      // Indicador de modo profesor, junto al nombre del instituto
-      document.getElementById("marca").append(el("span", { id: "marca-profesor", hidden: true },
-        el("span", {}, "🔓 Modo docente"), el("span", { class: "sesion-tiempo" }),
-        el("button", { onclick: ev => { ev.stopPropagation(); App.cerrarSesion(); UI.aviso("Has salido del modo docente"); } }, "Salir")));
-      document.getElementById("marca").append(el("span", { id: "marca-desarrollo", hidden: true },
-        el("span", {}, ["🛠", el("span", { class: "largo" }, " En pruebas")]),
-        el("button", { onclick: ev => { ev.stopPropagation(); App.salirDesarrollo(); UI.aviso("Has salido del acceso de desarrollo"); }, "aria-label": "Salir del acceso de desarrollo" }, [el("span", { class: "largo" }, "Salir"), el("span", { class: "corto" }, "✕")])));
+      App.prepararAcceso();
       window.addEventListener("resize", () => this.aplicarDiseno());
       this.vigilarInactividad();
       Servidor.iniciar();
@@ -69,13 +57,7 @@
           if (actual && actual.nombre === "inicio") location.reload(); else App.recargarAlVolver = true;
         });
       }
-      // Instalar como aplicación (icono en el escritorio o en la pantalla de inicio)
-      window.addEventListener("beforeinstallprompt", ev => { ev.preventDefault(); window.avisoInstalar = ev; });
-      window.addEventListener("appinstalled", () => {
-        window.avisoInstalar = null;
-        UI.aviso("✓ Aplicación instalada. Ya puedes abrirla desde su icono.");
-        if (actual && actual.nombre === "inicio") App.ir("inicio");
-      });
+      App.prepararInstalacion();
       // Al abrir, la presentación (salvo en cada mitad de los dos tableros o si se ha desactivado)
       // Al volver de dos tableros a uno con una partida en marcha, esa partida sigue en el tablero único
       const seguir = !MESA && sessionStorage.getItem("ajedrez-seguir");
@@ -98,6 +80,10 @@
     esPropia: p => p.tipo === "partida" && !p.importada && (p.dispositivo ? p.dispositivo === Store.dispositivo() : (p.pantalla || "") === (Store.ajustes().nombrePantalla || "")),
     // Las partidas libres breves no se guardan: solo se cuenta que se iniciaron
     contarBreve() { try { localStorage.setItem("ajedrez-breves", breves() + 1); } catch (e) {} },
+
+    // Partidas en pausa de esta pantalla (o de esta mitad), la última primero
+    enPausa: () => Store.todos("partidas").filter(p => p.estado === "en_curso" && (!MESA || (p.mesa || null) === MESA))
+      .sort((a, b) => (b.modificado || "").localeCompare(a.modificado || "")),
 
     /* ---------- Caducidad: las partidas en pausa que no se continúan en el plazo se dan por terminadas ---------- */
     caduca: p => {
@@ -122,48 +108,6 @@
       return Promise.all(guardados);
     },
 
-    /* ---------- Instalación como aplicación ---------- */
-    // Ojo: en el navegador, la pantalla completa (la que se activa al primer toque) también da «display-mode: fullscreen».
-    // Solo se considera instalada si está a pantalla completa sin haberla pedido la página.
-    instalada: () => matchMedia("(display-mode: standalone), (display-mode: minimal-ui)").matches || navigator.standalone === true ||
-      (matchMedia("(display-mode: fullscreen)").matches && !App.enCompleta()),
-    // Se ofrece siempre que no esté ya instalada: si el navegador permite instalar directamente (Chrome, Edge…)
-    // se abre su ventana; si no, se explican los pasos para ese navegador.
-    instalable: () => !MESA && location.protocol.startsWith("http") && !App.instalada(),
-    async instalar() {
-      const ev = window.avisoInstalar;
-      if (ev) {
-        window.avisoInstalar = null;
-        try { ev.prompt(); await ev.userChoice; return; } catch (e) {}
-      }
-      const ua = navigator.userAgent;
-      const ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-      const android = /Android/.test(ua);
-      const edge = /Edg\//.test(ua), firefox = /Firefox\//.test(ua), samsung = /SamsungBrowser/.test(ua);
-      const safari = /Safari\//.test(ua) && !/Chrome|Chromium|Edg\//.test(ua);
-      let titulo = "Instalar en este equipo", pasos;
-      if (ios) {
-        titulo = "Instalar en este iPhone o iPad";
-        pasos = `<p>Hay que usar <b>Safari</b>:</p><ol><li>Toca el botón <b>Compartir</b> (el cuadrado con una flecha hacia arriba).</li>
-          <li>Elige <b>«Añadir a pantalla de inicio»</b> (puede que tengas que deslizar hacia abajo).</li><li>Toca <b>«Añadir»</b>.</li></ol>`;
-      } else if (android) {
-        pasos = `<ol><li>Abre el menú del navegador (<b>⋮</b> arriba a la derecha${samsung ? ", o <b>☰</b> abajo en Samsung Internet" : ""}).</li>
-          <li>Elige <b>«Instalar aplicación»</b> o <b>«Añadir a pantalla de inicio»</b>.</li><li>Confirma con <b>«Instalar»</b>.</li></ol>`;
-      } else if (firefox) {
-        pasos = `<p>Firefox no permite instalar aplicaciones web en el ordenador. Abre esta misma dirección con <b>Microsoft Edge</b> o <b>Google Chrome</b> y pulsa de nuevo «Instalar en este equipo».</p>`;
-      } else if (safari) {
-        pasos = `<ol><li>En la barra de menús de Safari, abre <b>Archivo</b>.</li><li>Elige <b>«Añadir al Dock»</b>.</li></ol><p>Necesita macOS Sonoma (14) o posterior.</p>`;
-      } else if (edge) {
-        pasos = `<ol><li>Pulsa el icono <b>⊕ «Aplicación disponible»</b> a la derecha de la barra de direcciones,</li>
-          <li>o abre el menú <b>···</b> › <b>Aplicaciones</b> › <b>«Instalar este sitio como aplicación»</b>.</li><li>Confirma con <b>«Instalar»</b>.</li></ol>`;
-      } else {
-        pasos = `<ol><li>Pulsa el icono de instalar <b>(⊕ o una pantalla con una flecha)</b> a la derecha de la barra de direcciones,</li>
-          <li>o abre el menú <b>⋮</b> › <b>«Transmitir, guardar y compartir»</b> › <b>«Instalar página como aplicación»</b> (en versiones anteriores: <b>«Instalar Ajedrez…»</b>).</li><li>Confirma con <b>«Instalar»</b>.</li></ol>`;
-      }
-      UI.modal({ titulo, contenido: pasos + `<p class="nota">Quedará un icono de Ajedrez en el escritorio o en la pantalla de inicio. La aplicación se abrirá a pantalla completa y funcionará también sin internet.</p>`,
-        botones: [{ texto: "Entendido", valor: true, clase: "prim" }] });
-    },
-
     /* Al tocar el nombre del instituto: a la portada (en cada mitad de los dos tableros, a su inicio).
        Con una partida en marcha se pregunta antes, igual que con «← Volver». */
     irPortada() {
@@ -179,7 +123,7 @@
       }
       if (actual && actual.def.desmontar) actual.def.desmontar();
       if (nombre === "inicio" && App.recargarAlVolver) { location.reload(); return; }
-      if (Object.keys(EN_PRUEBAS).some(k => EN_PRUEBAS[k].includes(nombre) && !App.disponible(k))) nombre = "inicio";
+      if (App.bloqueada(nombre)) nombre = "inicio";
       const raiz = document.getElementById("app");
       raiz.innerHTML = "";
       const def = pantallas[nombre];
@@ -223,6 +167,8 @@
       } else { App.completaApagada = false; App.entrarCompleta(); }
     },
 
+    /* La barra deja sitio al nombre del instituto, que cambia de ancho con los indicadores de acceso */
+    medirMarca: () => document.documentElement.style.setProperty("--ancho-marca", document.getElementById("marca").offsetWidth + "px"),
     /* Oculta o muestra la barra superior. La marca del instituto siempre queda a la vista. */
     mostrarBarra(si) {
       document.body.classList.toggle("barra-oculta", !si);
@@ -238,97 +184,7 @@
         document.body.classList.toggle("gran", gran);
         window.dispatchEvent(new Event("resize"));
       }
-      const m = document.getElementById("marca");
-      if (m) document.documentElement.style.setProperty("--ancho-marca", m.offsetWidth + "px");
-    },
-
-    /* ---------- Sesión de profesor: caduca tras 60 s sin tocar la aplicación ---------- */
-    sesionFin: 0,
-    profesorActivo() { return Date.now() < App.sesionFin; },
-    iniciarSesion() {
-      App.sesionFin = Date.now() + SESION_MS;
-      clearInterval(App.sesionReloj);
-      App.sesionReloj = setInterval(App.pintarSesion, 500);
-      App.pintarSesion();
-    },
-    renovarSesion() { if (App.profesorActivo()) App.sesionFin = Date.now() + SESION_MS; },
-    cerrarSesion(porTiempo = false) {
-      const estaba = App.sesionFin > 0;
-      App.sesionFin = 0;
-      clearInterval(App.sesionReloj);
-      App.pintarSesion();
-      if (!estaba) return;
-      if (porTiempo) UI.aviso("Sesión docente cerrada por inactividad", 3500);
-      if (actual && actual.nombre === "profesor") {
-        document.querySelectorAll(".modal-fondo").forEach(m => m.remove());
-        App.ir("inicio");
-      }
-    },
-    pintarSesion() {
-      const ind = document.getElementById("marca-profesor");
-      if (!ind) return;
-      const resto = App.sesionFin - Date.now();
-      if (App.sesionFin && resto <= 0) { App.cerrarSesion(true); return; }
-      const activo = resto > 0;
-      if (ind.hidden === activo) {
-        ind.hidden = !activo;
-        document.body.classList.toggle("sesion-profesor", activo);
-        document.documentElement.style.setProperty("--ancho-marca", document.getElementById("marca").offsetWidth + "px");
-      }
-      if (activo) ind.querySelector(".sesion-tiempo").textContent = Math.ceil(resto / 1000) + " s";
-    },
-
-    /* ---------- Acceso de desarrollo: abre las partes sin validar ----------
-       La clave no está en la aplicación: la comprueba el servidor de Cloudflare. El acceso no se guarda: termina al salir,
-       al recargar o tras 15 minutos sin tocar la pantalla. */
-    desarrolloFin: 0,
-    enDesarrollo: () => Date.now() < App.desarrolloFin,
-    disponible: parte => !EN_PRUEBAS[parte] || App.enDesarrollo(),
-    async comprobarClave(clave) {
-      const c = new AbortController(), t = setTimeout(() => c.abort(), 12000);
-      try {
-        const r = await fetch(COMPROBAR, { method: "POST", signal: c.signal, credentials: "omit", referrerPolicy: "no-referrer", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ clave }) });
-        const d = await r.json().catch(() => ({}));
-        if (r.ok && d.ok === true) return "";
-        return { 401: "Clave incorrecta.", 429: "Demasiados intentos. Espera un minuto.", 503: "La clave todavía no está puesta en el servidor." }[r.status] || "El servidor no ha podido comprobar la clave.";
-      } catch (e) { return "No se ha podido conectar. Hace falta Internet para comprobar la clave."; } finally { clearTimeout(t); }
-    },
-    async pedirDesarrollo() {
-      if (App.enDesarrollo()) return true;
-      const campo = el("input", { type: "password", inputmode: "numeric", autocomplete: "off", maxlength: 40, class: "pin", "aria-label": "Clave de desarrollo" });
-      const error = el("p", { class: "error-clave", role: "alert" });
-      let ocupado = false;
-      const entrar = async () => {
-        if (ocupado || !campo.value) return;
-        ocupado = true; error.textContent = "Comprobando…";
-        const fallo = await App.comprobarClave(campo.value);
-        ocupado = false;
-        if (!campo.isConnected) return;
-        if (fallo) { Sonido.tocar("error"); error.textContent = fallo; campo.value = ""; return; }
-        App.desarrolloFin = Date.now() + DESARROLLO_MS;
-        clearInterval(App.desarrolloReloj);
-        App.desarrolloReloj = setInterval(App.pintarDesarrollo, 5000);
-        App.pintarDesarrollo();
-        UI.modal.cerrarActual();
-      };
-      campo.addEventListener("keydown", ev => { if (ev.key === "Enter") entrar(); });
-      await UI.modal({ titulo: "🛠 Acceso de desarrollo", contenido: el("div", {}, el("p", {}, "Esta parte está en pruebas. Escribe la clave para abrirla."), campo, error,
-        el("p", { class: "nota" }, "La clave se comprueba en el servidor y no se guarda en esta pantalla. El acceso termina al salir o tras 15 minutos sin usarla.")),
-        botones: [{ texto: "Cancelar", valor: null }, { texto: "Entrar", clase: "prim", valor: null, antes: () => { entrar(); return false; } }] });
-      return App.enDesarrollo();
-    },
-    salirDesarrollo() {
-      App.desarrolloFin = 0;
-      clearInterval(App.desarrolloReloj);
-      App.pintarDesarrollo();
-      if (actual && (["inicio", "aprender", "tutorial", "profesor"].includes(actual.nombre) || Object.values(EN_PRUEBAS).flat().includes(actual.nombre))) App.ir("inicio");
-    },
-    pintarDesarrollo() {
-      if (App.desarrolloFin && !App.enDesarrollo()) { App.salirDesarrollo(); return; }
-      const ind = document.getElementById("marca-desarrollo");
-      if (!ind || ind.hidden !== App.enDesarrollo()) return;
-      ind.hidden = !App.enDesarrollo();
-      document.documentElement.style.setProperty("--ancho-marca", document.getElementById("marca").offsetWidth + "px");
+      App.medirMarca();
     },
 
     /* Código QR de la aplicación, con forma de tablero (img/qr-tablero.svg; lo genera generar-qr.py). Lleva siempre a la dirección de Cloudflare. */
@@ -354,7 +210,7 @@
           else if (Store.ajustes().escaparate !== false) App.ir("escaparate");
         }, min * 60000);
       };
-      ["pointerdown", "keydown"].forEach(ev => window.addEventListener(ev, () => { reiniciar(); App.renovarSesion(); if (App.enDesarrollo()) App.desarrolloFin = Date.now() + DESARROLLO_MS; }, true));
+      ["pointerdown", "keydown"].forEach(ev => window.addEventListener(ev, () => { reiniciar(); App.renovarAcceso(); }, true));
       reiniciar();
     }
   };
@@ -364,11 +220,11 @@
     montar(raiz) {
       const { cuerpo, pantalla } = App.pantalla(raiz, "Ajedrez en el aula", { volver: null });
       pantalla.classList.add("pantalla-inicio");
-      const enCurso = Store.todos("partidas").filter(p => p.estado === "en_curso" && (!MESA || (p.mesa || null) === MESA)).sort((a, b) => (b.modificado || "").localeCompare(a.modificado || ""));
+      const enCurso = App.enPausa();
       const rejilla = el("div", { class: "inicio" });
       const ofrecer2 = !MESA && App.caben2() && Store.ajustes().dosTableros !== "nunca";
       if (!ofrecer2 && !MESA) rejilla.classList.add("sin-dos");   // «Profesorado» ocupa el hueco de «Dos tableros»
-      const conContador = (t, n) => { if (!n) return t; t.querySelector("div").append(el("span", { class: "contador-tarjeta" }, `${n} ${n === 1 ? "partida iniciada" : "partidas iniciadas"}`)); return t; };
+      const conContador = (t, n) => { if (!n) return t; t.querySelector("div").append(el("span", { class: "contador-tarjeta" }, plural(n, "partida iniciada", "partidas iniciadas"))); return t; };
       const tarjeta = (ico, titulo, sub, color, accion, clase = "") =>
         el("button", { class: "tarjeta " + clase, style: `background:${color}`, onclick: accion, disabled: clase.includes("deshabilitada"), "aria-disabled": clase.includes("deshabilitada") ? "true" : null },
           el("span", { class: "ico" }, ico), el("div", {}, el("b", {}, titulo), el("small", {}, sub)));
@@ -444,8 +300,7 @@
       const { cuerpo } = App.pantalla(raiz, "Continuar partida");
       const pintar = () => {
         cuerpo.innerHTML = "";
-        const enCurso = Store.todos("partidas").filter(p => p.estado === "en_curso" && (!MESA || (p.mesa || null) === MESA))
-          .sort((a, b) => (b.modificado || "").localeCompare(a.modificado || ""));
+        const enCurso = App.enPausa();
         if (!enCurso.length) {
           cuerpo.append(el("div", { class: "vacio" }, "No hay partidas en pausa."),
             el("div", { style: "text-align:center" }, el("button", { class: "btn prim", onclick: () => App.ir("nueva") }, "♞ Jugar una partida")));
@@ -456,14 +311,14 @@
           el("button", { class: "retomar", onclick: () => App.ir("partida", { reanudar: p.id }) },
             el("span", { class: "nombres" }, (p.clavePausa ? "🔒 " : "") + "Partida", Reglas.es960(p) ? el("span", { class: "etiqueta" }, "960") : null),
             el("span", { class: "detalle" }, `empezada ${UI.fecha(p.inicio)} · parada ${paradaEl(p.modificado || p.inicio)}` +
-              ` · ${Math.ceil(p.jugadas.length / 2)} ${Math.ceil(p.jugadas.length / 2) === 1 ? "jugada" : "jugadas"}` + (p.jugadas.length ? ` · última: ${Reglas.sanES(p.jugadas[p.jugadas.length - 1].san)}` : "") +
+              ` · ${plural(Math.ceil(p.jugadas.length / 2), "jugada", "jugadas")}` + (p.jugadas.length ? ` · última: ${Reglas.sanES(p.jugadas[p.jugadas.length - 1].san)}` : "") +
               (p.ritmo ? ` · relojes ${UI.reloj(p.relojes.w)} / ${UI.reloj(p.relojes.b)}` : "") +
               (App.caduca(p) ? ` · se da por terminada el ${App.caduca(p).toLocaleDateString("es-ES", { day: "numeric", month: "numeric" })} si no se continúa` : "")),
             el("span", { class: "btn prim peq" }, "▶ Continuar")),
           el("button", { class: "btn borde-peligro peq", title: "Dejar sin terminar", onclick: async () => { if (await dejarSinTerminar(p)) pintar(); } }, "✕ Dejar sin terminar"))));
         const dias = Store.ajustes().caducidadDias;
         cuerpo.append(el("p", { class: "nota" }, "Toca una partida para continuarla donde se quedó. Las que tienen 🔒 piden su contraseña." +
-          (dias ? ` Si una partida no se continúa en ${dias} ${dias === 1 ? "día" : "días"}, se da por terminada automáticamente.` : "")), lista);
+          (dias ? ` Si una partida no se continúa en ${plural(dias, "día", "días")}, se da por terminada automáticamente.` : "")), lista);
       };
       pintar();
     }

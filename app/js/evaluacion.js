@@ -156,7 +156,7 @@
     if ((piezas.match(/[A-Z]/g) || []).length > 16 || (piezas.match(/[a-z]/g) || []).length > 16) return false;
     try {
       const f = fen.split(" "); f[1] = turno === "w" ? "b" : "w"; f[3] = "-";
-      return !Reglas.crearJuego(f.join(" "), { skipValidation: true }).inCheck();
+      return !Reglas.posicion(f.join(" ")).inCheck();
     } catch (e) { return false; }
   }
 
@@ -212,7 +212,7 @@
     }
     sinMotor(fen, resultado) {
       if (!analizable(fen)) return [50, "–", "Esta posición no se puede evaluar: hacen falta los dos reyes y que sea una posición posible en una partida.", "espera"];
-      let g; try { g = Reglas.crearJuego(fen, { skipValidation: true }); } catch (e) { return [50, "–", "Esta posición no se puede evaluar.", "espera"]; }
+      let g; try { g = Reglas.posicion(fen); } catch (e) { return [50, "–", "Esta posición no se puede evaluar.", "espera"]; }
       if (g.isCheckmate()) return g.turn() === "b" ? [100, "1-0", "Jaque mate: ganan las blancas."] : [0, "0-1", "Jaque mate: ganan las negras."];
       if (resultado === "1/2-1/2" || g.isStalemate() || g.isInsufficientMaterial()) return [50, "½", "Tablas."];
       return null;
@@ -221,7 +221,7 @@
       if (v.error) { this.pintar(50, "✕", v.error, "error"); return; }
       if (v.mate != null) {
         const b = v.mate > 0, n = Math.abs(v.mate);
-        this.pintar(b ? 100 : 0, "M" + n, `Las ${b ? "blancas" : "negras"} pueden dar jaque mate en ${n} ${n === 1 ? "jugada" : "jugadas"}.`);
+        this.pintar(b ? 100 : 0, "M" + n, `Las ${b ? "blancas" : "negras"} pueden dar jaque mate en ${UI.plural(n, "jugada", "jugadas")}.`);
         return;
       }
       const p = Math.abs(v.cp) / 100, quien = v.cp > 0 ? "blancas" : "negras", n = numero(v.cp).replace(/^[+−]/, "");

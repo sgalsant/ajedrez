@@ -25,7 +25,7 @@
       const estado = {
         ritmo: params.ritmo !== undefined ? params.ritmo : (aj.ultimoRitmo !== undefined ? aj.ultimoRitmo : { min: 10, inc: 0 }),
         limite: params.limite !== undefined ? params.limite : (aj.ultimoLimite !== undefined ? aj.ultimoLimite : 1),
-        config: Object.assign({}, CONFIG_INICIAL, params.config || aj.ultimaConfig),
+        config: Store.aspecto(params.config),
         disposicion: params.disposicion || (App.mesa ? "extremos" : aj.ultimaDisposicion) || (document.body.classList.contains("gran") ? "extremos" : "lado")
       };
       if (estado.disposicion === "cara") estado.disposicion = "mesa";

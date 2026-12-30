@@ -119,9 +119,14 @@ Guarda el logo como `img/logo.png`. Aparecerá automáticamente junto al nombre 
 |---|---|
 | `index.html`, `css/app.css` | Página y estilos |
 | `js/store.js` | Todos los datos (IndexedDB). Es el único módulo que habría que cambiar para usar un servidor |
-| `js/reglas.js` | Reglas, PGN y puntuación (sobre `chess.js`) |
+| `js/reglas.js` | Reglas, PGN y jugadas (sobre `chess.js`) |
 | `js/tablero.js` | Tablero táctil, animaciones, flechas |
-| `js/partida.js`, `js/visor.js`, `js/explicacion.js`, `js/guardadas.js`, `js/profesor.js` | Pantallas |
+| `js/app.js` | Arranque, cambio de pantalla, inicio, inactividad y créditos |
+| `js/acceso.js` | Modo docente y partes en pruebas (`EN_PRUEBAS`) |
+| `js/instalar.js` | Instalar la aplicación en el equipo |
+| `js/ui.js` | Utilidades: crear elementos, ventanas, avisos, contraseña, fechas |
+| `js/componentes.js` | Piezas comunes a varias pantallas: tablero con panel, entrenador, fichas de temas, aspecto, coronación y lista de jugadas |
+| `js/partida.js`, `js/visor.js`, `js/explicacion.js`, `js/guardadas.js`, `js/profesor.js` y otras | Pantallas |
 | `piezas/` | Juegos de piezas, con sus licencias en «Créditos» |
 | `presentacion.html` | Presentación de la aplicación para el centro (con enlace a la aplicación); imágenes en `img/presentacion/` |
 | `dos.html` | Pantalla de dos tableros: dos copias de la aplicación (`index.html?mesa=1` y `?mesa=2`) que comparten datos |
@@ -213,7 +218,7 @@ Refuerza el tutorial con 65 preguntas (al menos 5 por lección): elegir una opci
 
 ## Acceso de desarrollo
 
-Las partes sin validar están en `EN_PRUEBAS` (`js/app.js`). Para abrir una a todo el mundo, se quita de esa lista. Mientras tanto aparecen en Aprender como «Próximamente · 🔒 En pruebas»: al tocarlas se pide la clave y, si es correcta, se abren.
+Las partes sin validar están en `EN_PRUEBAS` (`js/acceso.js`). Para abrir una a todo el mundo, se quita de esa lista. Mientras tanto aparecen en Aprender como «Próximamente · 🔒 En pruebas»: al tocarlas se pide la clave y, si es correcta, se abren.
 
 - La clave no está en el repositorio ni en la aplicación. Es el secreto `CLAVE_DESARROLLO` del proyecto `ajedrez` de Cloudflare (Settings › Variables and Secrets, tipo Secret) y la comprueba `servidor/acceso/index.js`. También funciona desde GitHub Pages, que pregunta a la dirección de Cloudflare.
 - La aplicación solo se conecta cuando alguien escribe la clave. No la guarda. El acceso termina al salir, al recargar o tras 15 minutos sin tocar la pantalla.

@@ -141,6 +141,8 @@
       if (!a.pinCambiado) a.pin = "02468";   // contraseña de fábrica (también para instalaciones anteriores)
       return a;
     },
+    /* Aspecto del tablero (piezas, colores, animación y sonido): el indicado o, si no hay, el último que se usó. */
+    aspecto(config) { return Object.assign({}, window.CONFIG_INICIAL, config || this.ajustes().ultimaConfig); },
     /* Identificador de esta pantalla (se crea la primera vez). Sirve para distinguir lo que se hizo aquí de lo importado de otras. */
     dispositivo() {
       let d = this.ajustes().dispositivo;

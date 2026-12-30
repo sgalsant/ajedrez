@@ -1,5 +1,5 @@
 /* Jugar contra la máquina (Stockfish, en esta pantalla y sin internet). La partida no se guarda.
-   El motor (sin o con WebAssembly) es el que elige el profesorado en Modo docente › Ajustes. */
+   El motor es el mismo de la barra de evaluación: automático o el que elige el profesorado en Modo docente › Ajustes. */
 (function () {
   /* La máquina no comete errores graves a propósito. En cada turno valora varias jugadas («lineas») mirando unas cuantas por delante
      («profundidad»), descarta las que pierden más de un «margen» respecto a la mejor (en centésimas de peón) y elige al azar entre
@@ -55,11 +55,11 @@
         try {
           this.w = await MotorEvaluacion.crear(version);
           this.w.onmessage = e => { if (this.oir) this.oir(String(e.data)); };
-          await this.pedir("uci", "uciok", 20000);
+          await this.pedir("uci", "uciok", MotorEvaluacion.plazo(version));
           if (version.hilos > 1) this.w.postMessage("setoption name Threads value " + version.hilos);
           await this.pedir("isready", "readyok", 20000);
           return;
-        } catch (e) { if (this.w) this.w.terminate(); this.w = null; }
+        } catch (e) { if (this.w) this.w.terminate(); this.w = null; if (!this.cerrado) MotorEvaluacion.anotarFallo(version); }
       }
       throw new Error("sin motor");
     }

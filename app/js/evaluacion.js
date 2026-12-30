@@ -3,24 +3,34 @@
  * El valor va siempre desde el punto de vista de las blancas: + blancas, − negras. */
 (function () {
   const { el } = UI;
-  /* Tres versiones del mismo motor. Por defecto se usa la de JavaScript, que funciona en cualquier sitio, también al abrir el archivo
-     directamente. El profesorado puede activar WebAssembly (más potente): con varios hilos si el servidor envía las cabeceras de
-     «_headers» (Cloudflare sí, GitHub Pages no) y, si no, con uno. Se dejan al menos dos hilos libres para que la pantalla vaya
-     fluida (RESERVA) y, con dos tableros, los demás se reparten entre los dos. */
+  /* Tres versiones del mismo motor. De entrada, WebAssembly con un hilo: calcula mucho más rápido que la de JavaScript, arranca antes y
+     gasta menos memoria. La de JavaScript queda para donde WebAssembly no se pueda usar (al abrir el archivo directamente) o falle.
+     El profesorado puede elegir en Ajustes («motor»): "auto", "hilos" (varios, si el servidor envía las cabeceras de «_headers»:
+     Cloudflare sí, GitHub Pages no) o "js". Con varios se dejan al menos dos libres para que la pantalla vaya fluida (RESERVA) y,
+     con dos tableros, los demás se reparten entre los dos. */
   const RUTA_JS = "js/motor/stockfish-19-js.js", RUTA = "js/motor/stockfish-19-lite-single.js", RUTA_HILOS = "js/motor/stockfish-19-lite.js";
   const HAY_WASM = typeof WebAssembly === "object" && location.protocol !== "file:";
   const RESERVA = 2;
   const HILOS = !window.crossOriginIsolated || typeof SharedArrayBuffer === "undefined" ? 1
     : Math.max(1, Math.min(4, Math.floor(((navigator.hardwareConcurrency || 1) - RESERVA) / (/[?&]mesa=/.test(location.search) ? 2 : 1))));
-  /* De la preferida a la más segura: si una falla, se pasa a la siguiente */
-  function versiones(wasm = !!Store.ajustes().webassembly, hilos = HILOS) {
+  /* Antes el ajuste era «webassembly», sí o no: quien lo cambió conserva lo que eligió */
+  const ajuste = () => {
+    const { motor, webassembly } = Store.ajustes();
+    return motor || (webassembly === undefined ? "auto" : webassembly ? "hilos" : "js");
+  };
+  /* De la preferida a la más segura: si una falla, se pasa a la siguiente y no se vuelve a intentar hasta recargar o cambiar el ajuste */
+  const fallidas = new Set();
+  const anotarFallo = version => { if (version.tipo === "wasm") fallidas.add(version.ruta); };
+  function versiones(modo = ajuste(), hilos = HILOS) {
     const v = [{ tipo: "js", hilos: 1 }];
-    if (HAY_WASM && wasm) {
+    if (HAY_WASM && modo !== "js") {
       v.unshift({ tipo: "wasm", ruta: RUTA, hilos: 1 });
-      if (hilos > 1) v.unshift({ tipo: "wasm", ruta: RUTA_HILOS, hilos });
+      if (modo === "hilos" && hilos > 1) v.unshift({ tipo: "wasm", ruta: RUTA_HILOS, hilos });
     }
-    return v;
+    return v.filter(x => !fallidas.has(x.ruta));
   }
+  /* Si WebAssembly no carga, el navegador no siempre avisa: se espera menos, porque queda la versión de JavaScript */
+  const plazo = version => (version.tipo === "wasm" ? CARGA_WASM : CARGA_MAX);
   let codigoJs = null;
   function cargarJs() {
     return codigoJs = codigoJs || new Promise((ok, no) => {
@@ -37,7 +47,7 @@
     setTimeout(() => URL.revokeObjectURL(url), 10000);
     return w;
   }
-  const TIEMPO = 1200, PROFUNDIDAD = 22, CARGA_MAX = 20000, REPOSO = 30000;
+  const TIEMPO = 1200, PROFUNDIDAD = 22, CARGA_MAX = 20000, CARGA_WASM = 8000, REPOSO = 30000;
 
   /* ---------- Motor: uno solo por página; siempre atiende a la última posición pedida ---------- */
   const Motor = {
@@ -52,7 +62,7 @@
       this.versiones = this.versiones || versiones();
       this.estado = "cargando";
       const intento = ++this.intento;
-      this.espera = setTimeout(() => { if (!this.otraVersion()) this.fallar("El motor de análisis no ha respondido."); }, CARGA_MAX);
+      this.espera = setTimeout(() => { if (!this.otraVersion()) this.fallar("El motor de análisis no ha respondido."); }, plazo(this.version));
       let w;
       try { w = await crearTrabajador(this.version); }
       catch (e) { if (intento === this.intento && !this.otraVersion()) this.fallar("Este navegador no puede usar el motor de análisis."); return; }
@@ -77,12 +87,12 @@
     otraVersion() {
       if (this.versiones.length < 2) return false;
       const p = this.siguiente || this.actual;
-      this.versiones.shift();
+      anotarFallo(this.versiones.shift());
       this.apagar(); this.siguiente = p; this.encender();
       return true;
     },
     /* Al cambiar el ajuste del profesorado */
-    reconfigurar() { this.apagar(); this.versiones = null; this.siguiente = null; this.reinicios = 0; this.vistas.clear(); },
+    reconfigurar() { this.apagar(); this.versiones = null; fallidas.clear(); this.siguiente = null; this.reinicios = 0; this.vistas.clear(); },
     /* Si el motor se cae, se reinicia una vez; si vuelve a fallar, se avisa. */
     caido() {
       if (this.otraVersion()) return;
@@ -239,13 +249,14 @@
     explicar() {
       UI.modal({ titulo: "📊 Evaluación: " + this.texto.textContent, contenido: el("div", {}, el("p", {}, el("b", {}, this.explicacion)),
         el("p", {}, "La barra muestra quién está mejor si, a partir de ahora, se jugara de forma perfecta. Se mide en peones: + si van mejor las blancas y − si van mejor las negras. «M3» significa que hay jaque mate en 3 jugadas."),
-        el("p", { class: "nota" }, "No dice quién va a ganar: todavía se puede acertar o fallar en cada jugada. La calcula el programa Stockfish en esta misma pantalla, sin internet" + (Motor.version.tipo === "js" ? "." : ", con WebAssembly" + (Motor.version.hilos > 1 ? ` y ${Motor.version.hilos} hilos a la vez.` : ".")))),
+        el("p", { class: "nota" }, "No dice quién va a ganar: todavía se puede acertar o fallar en cada jugada. La calcula el programa Stockfish en esta misma pantalla, sin internet" + (Motor.version.hilos > 1 ? `, con ${Motor.version.hilos} hilos a la vez.` : "."))),
         botones: [{ texto: "Entendido", valor: true, clase: "prim" }] });
     }
   }
   window.BarraEvaluacion = BarraEvaluacion;
   window.MotorEvaluacion = Motor;
   Motor.analizable = analizable; Motor.claveDe = claveDe;
-  Motor.versionesPosibles = versiones; Motor.crear = crearTrabajador;   // los usa también la partida contra la máquina
+  Motor.versionesPosibles = versiones; Motor.crear = crearTrabajador; Motor.plazo = plazo; Motor.anotarFallo = anotarFallo;   // los usa también la partida contra la máquina
+  Motor.ajuste = ajuste;
   Motor.posible = HAY_WASM ? HILOS : 0;   // hilos que habría con WebAssembly; 0 si aquí no se puede usar
 })();
